@@ -1,0 +1,13 @@
+// Test 24 (Ramulator2-backed memory timing model plan): a single
+// mem_load node, region-timed by a real Ramulator2 DDR4 backend (see
+// io_config_rowhit.txt/io_config_rowconflict.txt -- same graph, two
+// address patterns). max_outstanding=1 in both configs so every access
+// is fully serialized, making the backend's real per-access latency
+// show up directly and additively in total drain cycles -- exactly what
+// run_ramulator_tests.sh compares between the two configs.
+digraph test24 {
+  ld0 [opcode=mem_load];
+  snk0 [opcode=output, file="tests/24_mem_ramulator_timing/out0.hex", expect_count=8];
+
+  ld0 -> snk0;
+}

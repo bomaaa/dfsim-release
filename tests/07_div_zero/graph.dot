@@ -1,0 +1,12 @@
+// Test 7 (§9.7): integer div node fed a literal 0 on port=b -- verify exit
+// code 3 and a diagnostic naming the node and cycle.
+digraph test7 {
+  src0 [opcode=input, file="tests/07_div_zero/in_a.hex"];
+  src1 [opcode=input, file="tests/07_div_zero/in_b.hex"];
+  div0 [opcode=alu, op=div];
+  snk0 [opcode=output, file="tests/07_div_zero/out0.hex"];
+
+  src0 -> div0 [port=a];
+  src1 -> div0 [port=b];
+  div0 -> snk0;
+}

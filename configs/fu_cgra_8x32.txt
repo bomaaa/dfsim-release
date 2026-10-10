@@ -1,0 +1,24 @@
+# --fu-config for the basic 8x32 fabric's fpunit_Riken_32b_U35 +
+# cgrame_FPUnit_Riken_wrapper_size_32. This variant's opcode field is only
+# 3 bits (5 opcodes: add/sub/mul/fma/fmsub -- no exp/log/div/sqrt/cmp at
+# all), unlike the full fabric's 4-bit, 10-opcode unit. Any mapped
+# netlist that tries to use fexp/flog/fdiv/fsqrt/cmp on this variant will
+# be rejected at load time as a real, physical impossibility on this PE.
+#
+# Latency: all five share the same 4-cycle multiply-then-add datapath (see
+# fu_cgra_full_8x32.txt's comment for the shared-datapath explanation).
+#
+# NOTE: this variant's wrapper still has the *old*, registered
+# stop_upstream logic (a 1-cycle-delayed mirror of stop_downstream), fixed
+# in the full fabric's wrapper but not here. This config only
+# overrides the op set and the steady-state pipeline latency -- it does
+# NOT model that admission-timing difference; AluNode's own admission
+# behavior is unaffected by this file (see the ongoing backpressure
+# architecture discussion, not yet resolved as of this file's creation).
+#
+# mnemonic  latency
+fadd    4
+fsub    4
+fmul    4
+ffma    4
+fmsub   4

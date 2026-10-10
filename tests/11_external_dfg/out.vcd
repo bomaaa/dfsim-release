@@ -1,0 +1,1299 @@
+$date today $end
+$version dfsim VCD export $end
+$timescale 1ns $end
+$scope module dfsim $end
+$var wire 1 ! clk $end
+$scope module v0 $end
+$var wire 1 " valid $end
+$var wire 1 # ready $end
+$var wire 32 $ data [31:0] $end
+$upscope $end
+$scope module v1 $end
+$var wire 1 % valid $end
+$var wire 1 & ready $end
+$var wire 32 ' data [31:0] $end
+$upscope $end
+$scope module v2 $end
+$var wire 1 ( valid $end
+$var wire 1 ) ready $end
+$var wire 32 * data [31:0] $end
+$upscope $end
+$scope module v3 $end
+$var wire 1 + valid $end
+$var wire 1 , ready $end
+$var wire 32 - data [31:0] $end
+$upscope $end
+$scope module v4 $end
+$var wire 1 . valid $end
+$var wire 1 / ready $end
+$var wire 32 0 data [31:0] $end
+$upscope $end
+$scope module v5 $end
+$var wire 1 1 valid $end
+$var wire 1 2 ready $end
+$var wire 32 3 data [31:0] $end
+$upscope $end
+$scope module v6 $end
+$var wire 1 4 valid $end
+$var wire 1 5 ready $end
+$var wire 32 6 data [31:0] $end
+$upscope $end
+$scope module v7 $end
+$var wire 1 7 valid $end
+$var wire 1 8 ready $end
+$var wire 32 9 data [31:0] $end
+$upscope $end
+$scope module v8 $end
+$var wire 1 : valid $end
+$var wire 1 ; ready $end
+$var wire 32 < data [31:0] $end
+$upscope $end
+$scope module v9 $end
+$var wire 1 = valid $end
+$var wire 1 > ready $end
+$var wire 32 ? data [31:0] $end
+$upscope $end
+$scope module v10 $end
+$var wire 1 @ valid $end
+$var wire 1 A ready $end
+$var wire 32 B data [31:0] $end
+$upscope $end
+$scope module v11 $end
+$var wire 1 C valid $end
+$var wire 1 D ready $end
+$var wire 32 E data [31:0] $end
+$upscope $end
+$scope module vadd $end
+$var wire 1 F valid $end
+$var wire 1 G ready $end
+$var wire 32 H data [31:0] $end
+$upscope $end
+$scope module vsub $end
+$var wire 1 I valid $end
+$var wire 1 J ready $end
+$var wire 32 K data [31:0] $end
+$upscope $end
+$scope module vadd13 $end
+$var wire 1 L valid $end
+$var wire 1 M ready $end
+$var wire 32 N data [31:0] $end
+$upscope $end
+$scope module vsub14 $end
+$var wire 1 O valid $end
+$var wire 1 P ready $end
+$var wire 32 Q data [31:0] $end
+$upscope $end
+$scope module vconst11 $end
+$var wire 1 R valid $end
+$var wire 1 S ready $end
+$var wire 32 T data [31:0] $end
+$upscope $end
+$scope module vsub19 $end
+$var wire 1 U valid $end
+$var wire 1 V ready $end
+$var wire 32 W data [31:0] $end
+$upscope $end
+$scope module vconst12 $end
+$var wire 1 X valid $end
+$var wire 1 Y ready $end
+$var wire 32 Z data [31:0] $end
+$upscope $end
+$scope module vcall20 $end
+$var wire 1 [ valid $end
+$var wire 1 \ ready $end
+$var wire 32 ] data [31:0] $end
+$upscope $end
+$scope module vconst13 $end
+$var wire 1 ^ valid $end
+$var wire 1 _ ready $end
+$var wire 32 ` data [31:0] $end
+$upscope $end
+$scope module vcall21 $end
+$var wire 1 a valid $end
+$var wire 1 b ready $end
+$var wire 32 c data [31:0] $end
+$upscope $end
+$scope module vadd22 $end
+$var wire 1 d valid $end
+$var wire 1 e ready $end
+$var wire 32 f data [31:0] $end
+$upscope $end
+$scope module vconst15 $end
+$var wire 1 g valid $end
+$var wire 1 h ready $end
+$var wire 32 i data [31:0] $end
+$upscope $end
+$scope module vcall25 $end
+$var wire 1 j valid $end
+$var wire 1 k ready $end
+$var wire 32 l data [31:0] $end
+$upscope $end
+$scope module vadd26 $end
+$var wire 1 m valid $end
+$var wire 1 n ready $end
+$var wire 32 o data [31:0] $end
+$upscope $end
+$scope module vadd28 $end
+$var wire 1 p valid $end
+$var wire 1 q ready $end
+$var wire 32 r data [31:0] $end
+$upscope $end
+$scope module vsub29 $end
+$var wire 1 s valid $end
+$var wire 1 t ready $end
+$var wire 32 u data [31:0] $end
+$upscope $end
+$scope module vadd30 $end
+$var wire 1 v valid $end
+$var wire 1 w ready $end
+$var wire 32 x data [31:0] $end
+$upscope $end
+$scope module vsub31 $end
+$var wire 1 y valid $end
+$var wire 1 z ready $end
+$var wire 32 { data [31:0] $end
+$upscope $end
+$scope module vconst19 $end
+$var wire 1 | valid $end
+$var wire 1 } ready $end
+$var wire 32 ~ data [31:0] $end
+$upscope $end
+$scope module vsub36 $end
+$var wire 1 !" valid $end
+$var wire 1 "" ready $end
+$var wire 32 #" data [31:0] $end
+$upscope $end
+$scope module vconst20 $end
+$var wire 1 $" valid $end
+$var wire 1 %" ready $end
+$var wire 32 &" data [31:0] $end
+$upscope $end
+$scope module vcall37 $end
+$var wire 1 '" valid $end
+$var wire 1 (" ready $end
+$var wire 32 )" data [31:0] $end
+$upscope $end
+$scope module vconst21 $end
+$var wire 1 *" valid $end
+$var wire 1 +" ready $end
+$var wire 32 ," data [31:0] $end
+$upscope $end
+$scope module vcall38 $end
+$var wire 1 -" valid $end
+$var wire 1 ." ready $end
+$var wire 32 /" data [31:0] $end
+$upscope $end
+$scope module vadd39 $end
+$var wire 1 0" valid $end
+$var wire 1 1" ready $end
+$var wire 32 2" data [31:0] $end
+$upscope $end
+$scope module vconst23 $end
+$var wire 1 3" valid $end
+$var wire 1 4" ready $end
+$var wire 32 5" data [31:0] $end
+$upscope $end
+$scope module vcall42 $end
+$var wire 1 6" valid $end
+$var wire 1 7" ready $end
+$var wire 32 8" data [31:0] $end
+$upscope $end
+$scope module vadd43 $end
+$var wire 1 9" valid $end
+$var wire 1 :" ready $end
+$var wire 32 ;" data [31:0] $end
+$upscope $end
+$scope module vadd45 $end
+$var wire 1 <" valid $end
+$var wire 1 =" ready $end
+$var wire 32 >" data [31:0] $end
+$upscope $end
+$scope module vsub46 $end
+$var wire 1 ?" valid $end
+$var wire 1 @" ready $end
+$var wire 32 A" data [31:0] $end
+$upscope $end
+$scope module vadd47 $end
+$var wire 1 B" valid $end
+$var wire 1 C" ready $end
+$var wire 32 D" data [31:0] $end
+$upscope $end
+$scope module vsub48 $end
+$var wire 1 E" valid $end
+$var wire 1 F" ready $end
+$var wire 32 G" data [31:0] $end
+$upscope $end
+$scope module vconst27 $end
+$var wire 1 H" valid $end
+$var wire 1 I" ready $end
+$var wire 32 J" data [31:0] $end
+$upscope $end
+$scope module vsub53 $end
+$var wire 1 K" valid $end
+$var wire 1 L" ready $end
+$var wire 32 M" data [31:0] $end
+$upscope $end
+$scope module vconst28 $end
+$var wire 1 N" valid $end
+$var wire 1 O" ready $end
+$var wire 32 P" data [31:0] $end
+$upscope $end
+$scope module vcall54 $end
+$var wire 1 Q" valid $end
+$var wire 1 R" ready $end
+$var wire 32 S" data [31:0] $end
+$upscope $end
+$scope module vconst29 $end
+$var wire 1 T" valid $end
+$var wire 1 U" ready $end
+$var wire 32 V" data [31:0] $end
+$upscope $end
+$scope module vcall55 $end
+$var wire 1 W" valid $end
+$var wire 1 X" ready $end
+$var wire 32 Y" data [31:0] $end
+$upscope $end
+$scope module vadd56 $end
+$var wire 1 Z" valid $end
+$var wire 1 [" ready $end
+$var wire 32 \" data [31:0] $end
+$upscope $end
+$scope module vconst31 $end
+$var wire 1 ]" valid $end
+$var wire 1 ^" ready $end
+$var wire 32 _" data [31:0] $end
+$upscope $end
+$scope module vcall59 $end
+$var wire 1 `" valid $end
+$var wire 1 a" ready $end
+$var wire 32 b" data [31:0] $end
+$upscope $end
+$scope module vadd60 $end
+$var wire 1 c" valid $end
+$var wire 1 d" ready $end
+$var wire 32 e" data [31:0] $end
+$upscope $end
+$scope module __auto_fork_vadd45_0 $end
+$var wire 1 f" valid_0 $end
+$var wire 1 g" ready_0 $end
+$var wire 32 h" data_0 [31:0] $end
+$var wire 1 i" valid_1 $end
+$var wire 1 j" ready_1 $end
+$var wire 32 k" data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_vcall37_1 $end
+$var wire 1 l" valid_0 $end
+$var wire 1 m" ready_0 $end
+$var wire 32 n" data_0 [31:0] $end
+$var wire 1 o" valid_1 $end
+$var wire 1 p" ready_1 $end
+$var wire 32 q" data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_v8_2 $end
+$var wire 1 r" valid_0 $end
+$var wire 1 s" ready_0 $end
+$var wire 32 t" data_0 [31:0] $end
+$var wire 1 u" valid_1 $end
+$var wire 1 v" ready_1 $end
+$var wire 32 w" data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_vadd47_3 $end
+$var wire 1 x" valid_0 $end
+$var wire 1 y" ready_0 $end
+$var wire 32 z" data_0 [31:0] $end
+$var wire 1 {" valid_1 $end
+$var wire 1 |" ready_1 $end
+$var wire 32 }" data_1 [31:0] $end
+$var wire 1 ~" valid_2 $end
+$var wire 1 !# ready_2 $end
+$var wire 32 "# data_2 [31:0] $end
+$upscope $end
+$scope module __auto_fork_vadd13_4 $end
+$var wire 1 ## valid_0 $end
+$var wire 1 $# ready_0 $end
+$var wire 32 %# data_0 [31:0] $end
+$var wire 1 &# valid_1 $end
+$var wire 1 '# ready_1 $end
+$var wire 32 (# data_1 [31:0] $end
+$var wire 1 )# valid_2 $end
+$var wire 1 *# ready_2 $end
+$var wire 32 +# data_2 [31:0] $end
+$upscope $end
+$scope module __auto_fork_vadd_5 $end
+$var wire 1 ,# valid_0 $end
+$var wire 1 -# ready_0 $end
+$var wire 32 .# data_0 [31:0] $end
+$var wire 1 /# valid_1 $end
+$var wire 1 0# ready_1 $end
+$var wire 32 1# data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_v4_6 $end
+$var wire 1 2# valid_0 $end
+$var wire 1 3# ready_0 $end
+$var wire 32 4# data_0 [31:0] $end
+$var wire 1 5# valid_1 $end
+$var wire 1 6# ready_1 $end
+$var wire 32 7# data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_v1_7 $end
+$var wire 1 8# valid_0 $end
+$var wire 1 9# ready_0 $end
+$var wire 32 :# data_0 [31:0] $end
+$var wire 1 ;# valid_1 $end
+$var wire 1 <# ready_1 $end
+$var wire 32 =# data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_v7_8 $end
+$var wire 1 ># valid_0 $end
+$var wire 1 ?# ready_0 $end
+$var wire 32 @# data_0 [31:0] $end
+$var wire 1 A# valid_1 $end
+$var wire 1 B# ready_1 $end
+$var wire 32 C# data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_v6_9 $end
+$var wire 1 D# valid_0 $end
+$var wire 1 E# ready_0 $end
+$var wire 32 F# data_0 [31:0] $end
+$var wire 1 G# valid_1 $end
+$var wire 1 H# ready_1 $end
+$var wire 32 I# data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_v9_10 $end
+$var wire 1 J# valid_0 $end
+$var wire 1 K# ready_0 $end
+$var wire 32 L# data_0 [31:0] $end
+$var wire 1 M# valid_1 $end
+$var wire 1 N# ready_1 $end
+$var wire 32 O# data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_vcall20_11 $end
+$var wire 1 P# valid_0 $end
+$var wire 1 Q# ready_0 $end
+$var wire 32 R# data_0 [31:0] $end
+$var wire 1 S# valid_1 $end
+$var wire 1 T# ready_1 $end
+$var wire 32 U# data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_v3_12 $end
+$var wire 1 V# valid_0 $end
+$var wire 1 W# ready_0 $end
+$var wire 32 X# data_0 [31:0] $end
+$var wire 1 Y# valid_1 $end
+$var wire 1 Z# ready_1 $end
+$var wire 32 [# data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_vsub31_13 $end
+$var wire 1 \# valid_0 $end
+$var wire 1 ]# ready_0 $end
+$var wire 32 ^# data_0 [31:0] $end
+$var wire 1 _# valid_1 $end
+$var wire 1 `# ready_1 $end
+$var wire 32 a# data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_vadd28_14 $end
+$var wire 1 b# valid_0 $end
+$var wire 1 c# ready_0 $end
+$var wire 32 d# data_0 [31:0] $end
+$var wire 1 e# valid_1 $end
+$var wire 1 f# ready_1 $end
+$var wire 32 g# data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_v5_15 $end
+$var wire 1 h# valid_0 $end
+$var wire 1 i# ready_0 $end
+$var wire 32 j# data_0 [31:0] $end
+$var wire 1 k# valid_1 $end
+$var wire 1 l# ready_1 $end
+$var wire 32 m# data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_v0_16 $end
+$var wire 1 n# valid_0 $end
+$var wire 1 o# ready_0 $end
+$var wire 32 p# data_0 [31:0] $end
+$var wire 1 q# valid_1 $end
+$var wire 1 r# ready_1 $end
+$var wire 32 s# data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_v10_17 $end
+$var wire 1 t# valid_0 $end
+$var wire 1 u# ready_0 $end
+$var wire 32 v# data_0 [31:0] $end
+$var wire 1 w# valid_1 $end
+$var wire 1 x# ready_1 $end
+$var wire 32 y# data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_vsub14_18 $end
+$var wire 1 z# valid_0 $end
+$var wire 1 {# ready_0 $end
+$var wire 32 |# data_0 [31:0] $end
+$var wire 1 }# valid_1 $end
+$var wire 1 ~# ready_1 $end
+$var wire 32 !$ data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_vsub48_19 $end
+$var wire 1 "$ valid_0 $end
+$var wire 1 #$ ready_0 $end
+$var wire 32 $$ data_0 [31:0] $end
+$var wire 1 %$ valid_1 $end
+$var wire 1 &$ ready_1 $end
+$var wire 32 '$ data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_vcall54_20 $end
+$var wire 1 ($ valid_0 $end
+$var wire 1 )$ ready_0 $end
+$var wire 32 *$ data_0 [31:0] $end
+$var wire 1 +$ valid_1 $end
+$var wire 1 ,$ ready_1 $end
+$var wire 32 -$ data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_v2_21 $end
+$var wire 1 .$ valid_0 $end
+$var wire 1 /$ ready_0 $end
+$var wire 32 0$ data_0 [31:0] $end
+$var wire 1 1$ valid_1 $end
+$var wire 1 2$ ready_1 $end
+$var wire 32 3$ data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_v11_22 $end
+$var wire 1 4$ valid_0 $end
+$var wire 1 5$ ready_0 $end
+$var wire 32 6$ data_0 [31:0] $end
+$var wire 1 7$ valid_1 $end
+$var wire 1 8$ ready_1 $end
+$var wire 32 9$ data_1 [31:0] $end
+$upscope $end
+$scope module __auto_fork_vadd30_23 $end
+$var wire 1 :$ valid_0 $end
+$var wire 1 ;$ ready_0 $end
+$var wire 32 <$ data_0 [31:0] $end
+$var wire 1 =$ valid_1 $end
+$var wire 1 >$ ready_1 $end
+$var wire 32 ?$ data_1 [31:0] $end
+$var wire 1 @$ valid_2 $end
+$var wire 1 A$ ready_2 $end
+$var wire 32 B$ data_2 [31:0] $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+#0
+$dumpvars
+1!
+0"
+0#
+b00000000000000000000000000000000 $
+0%
+0&
+b00000000000000000000000000000000 '
+0(
+0)
+b00000000000000000000000000000000 *
+0+
+0,
+b00000000000000000000000000000000 -
+0.
+0/
+b00000000000000000000000000000000 0
+01
+02
+b00000000000000000000000000000000 3
+04
+05
+b00000000000000000000000000000000 6
+07
+08
+b00000000000000000000000000000000 9
+0:
+0;
+b00000000000000000000000000000000 <
+0=
+0>
+b00000000000000000000000000000000 ?
+0@
+0A
+b00000000000000000000000000000000 B
+0C
+0D
+b00000000000000000000000000000000 E
+0F
+0G
+b00000000000000000000000000000000 H
+0I
+0J
+b00000000000000000000000000000000 K
+0L
+0M
+b00000000000000000000000000000000 N
+0O
+0P
+b00000000000000000000000000000000 Q
+1R
+0S
+b00000000000000000000000000000000 T
+0U
+0V
+b00000000000000000000000000000000 W
+1X
+0Y
+b00111111100000000000000000000000 Z
+0[
+0\
+b00000000000000000000000000000000 ]
+1^
+0_
+b10000000000000000000000000000000 `
+0a
+0b
+b00000000000000000000000000000000 c
+0d
+1e
+b00000000000000000000000000000000 f
+1g
+0h
+b10000000000000000000000000000000 i
+0j
+0k
+b00000000000000000000000000000000 l
+0m
+1n
+b00000000000000000000000000000000 o
+0p
+0q
+b00000000000000000000000000000000 r
+0s
+0t
+b00000000000000000000000000000000 u
+0v
+0w
+b00000000000000000000000000000000 x
+0y
+0z
+b00000000000000000000000000000000 {
+1|
+0}
+b00000000000000000000000000000000 ~
+0!"
+0""
+b00000000000000000000000000000000 #"
+1$"
+0%"
+b00111111100000000000000000000000 &"
+0'"
+0("
+b00000000000000000000000000000000 )"
+1*"
+0+"
+b10000000000000000000000000000000 ,"
+0-"
+0."
+b00000000000000000000000000000000 /"
+00"
+11"
+b00000000000000000000000000000000 2"
+13"
+04"
+b10000000000000000000000000000000 5"
+06"
+07"
+b00000000000000000000000000000000 8"
+09"
+1:"
+b00000000000000000000000000000000 ;"
+0<"
+0="
+b00000000000000000000000000000000 >"
+0?"
+0@"
+b00000000000000000000000000000000 A"
+0B"
+0C"
+b00000000000000000000000000000000 D"
+0E"
+0F"
+b00000000000000000000000000000000 G"
+1H"
+0I"
+b00000000000000000000000000000000 J"
+0K"
+0L"
+b00000000000000000000000000000000 M"
+1N"
+0O"
+b00111111100000000000000000000000 P"
+0Q"
+0R"
+b00000000000000000000000000000000 S"
+1T"
+0U"
+b10000000000000000000000000000000 V"
+0W"
+0X"
+b00000000000000000000000000000000 Y"
+0Z"
+1["
+b00000000000000000000000000000000 \"
+1]"
+0^"
+b10000000000000000000000000000000 _"
+0`"
+0a"
+b00000000000000000000000000000000 b"
+0c"
+1d"
+b00000000000000000000000000000000 e"
+0f"
+1g"
+b00000000000000000000000000000000 h"
+0i"
+0j"
+b00000000000000000000000000000000 k"
+0l"
+0m"
+b00000000000000000000000000000000 n"
+0o"
+0p"
+b00000000000000000000000000000000 q"
+0r"
+0s"
+b00000000000000000000000000000000 t"
+0u"
+0v"
+b00000000000000000000000000000000 w"
+0x"
+1y"
+b00000000000000000000000000000000 z"
+0{"
+1|"
+b00000000000000000000000000000000 }"
+0~"
+0!#
+b00000000000000000000000000000000 "#
+0##
+1$#
+b00000000000000000000000000000000 %#
+0&#
+1'#
+b00000000000000000000000000000000 (#
+0)#
+0*#
+b00000000000000000000000000000000 +#
+0,#
+1-#
+b00000000000000000000000000000000 .#
+0/#
+00#
+b00000000000000000000000000000000 1#
+02#
+03#
+b00000000000000000000000000000000 4#
+05#
+06#
+b00000000000000000000000000000000 7#
+08#
+09#
+b00000000000000000000000000000000 :#
+0;#
+0<#
+b00000000000000000000000000000000 =#
+0>#
+0?#
+b00000000000000000000000000000000 @#
+0A#
+0B#
+b00000000000000000000000000000000 C#
+0D#
+0E#
+b00000000000000000000000000000000 F#
+0G#
+0H#
+b00000000000000000000000000000000 I#
+0J#
+0K#
+b00000000000000000000000000000000 L#
+0M#
+0N#
+b00000000000000000000000000000000 O#
+0P#
+0Q#
+b00000000000000000000000000000000 R#
+0S#
+0T#
+b00000000000000000000000000000000 U#
+0V#
+0W#
+b00000000000000000000000000000000 X#
+0Y#
+0Z#
+b00000000000000000000000000000000 [#
+0\#
+0]#
+b00000000000000000000000000000000 ^#
+0_#
+0`#
+b00000000000000000000000000000000 a#
+0b#
+1c#
+b00000000000000000000000000000000 d#
+0e#
+0f#
+b00000000000000000000000000000000 g#
+0h#
+0i#
+b00000000000000000000000000000000 j#
+0k#
+0l#
+b00000000000000000000000000000000 m#
+0n#
+0o#
+b00000000000000000000000000000000 p#
+0q#
+0r#
+b00000000000000000000000000000000 s#
+0t#
+0u#
+b00000000000000000000000000000000 v#
+0w#
+0x#
+b00000000000000000000000000000000 y#
+0z#
+0{#
+b00000000000000000000000000000000 |#
+0}#
+0~#
+b00000000000000000000000000000000 !$
+0"$
+0#$
+b00000000000000000000000000000000 $$
+0%$
+0&$
+b00000000000000000000000000000000 '$
+0($
+0)$
+b00000000000000000000000000000000 *$
+0+$
+0,$
+b00000000000000000000000000000000 -$
+0.$
+0/$
+b00000000000000000000000000000000 0$
+01$
+02$
+b00000000000000000000000000000000 3$
+04$
+05$
+b00000000000000000000000000000000 6$
+07$
+08$
+b00000000000000000000000000000000 9$
+0:$
+1;$
+b00000000000000000000000000000000 <$
+0=$
+1>$
+b00000000000000000000000000000000 ?$
+0@$
+0A$
+b00000000000000000000000000000000 B$
+$end
+#1
+0!
+#2
+1!
+1"
+1#
+b00111111000000000000000000000000 $
+1%
+1&
+b00111111110000000000000000000000 '
+1(
+1)
+b01000000001000000000000000000000 *
+1+
+1,
+b01000000011000000000000000000000 -
+1.
+1/
+b01000000100100000000000000000000 0
+11
+12
+b01000000101100000000000000000000 3
+14
+15
+b00111111100000000000000000000000 6
+17
+18
+b01000000000000000000000000000000 9
+1:
+1;
+b01000000010000000000000000000000 <
+1=
+1>
+b01000000100000000000000000000000 ?
+1@
+1A
+b01000000101000000000000000000000 B
+1C
+1D
+b01000000110000000000000000000000 E
+1r"
+1s"
+b01000000010000000000000000000000 t"
+1u"
+1v"
+b01000000010000000000000000000000 w"
+12#
+13#
+b01000000100100000000000000000000 4#
+15#
+16#
+b01000000100100000000000000000000 7#
+18#
+19#
+b00111111110000000000000000000000 :#
+1;#
+1<#
+b00111111110000000000000000000000 =#
+1>#
+1?#
+b01000000000000000000000000000000 @#
+1A#
+1B#
+b01000000000000000000000000000000 C#
+1D#
+1E#
+b00111111100000000000000000000000 F#
+1G#
+1H#
+b00111111100000000000000000000000 I#
+1J#
+1K#
+b01000000100000000000000000000000 L#
+1M#
+1N#
+b01000000100000000000000000000000 O#
+1V#
+1W#
+b01000000011000000000000000000000 X#
+1Y#
+1Z#
+b01000000011000000000000000000000 [#
+1h#
+1i#
+b01000000101100000000000000000000 j#
+1k#
+1l#
+b01000000101100000000000000000000 m#
+1n#
+1o#
+b00111111000000000000000000000000 p#
+1q#
+1r#
+b00111111000000000000000000000000 s#
+1t#
+1u#
+b01000000101000000000000000000000 v#
+1w#
+1x#
+b01000000101000000000000000000000 y#
+1.$
+1/$
+b01000000001000000000000000000000 0$
+11$
+12$
+b01000000001000000000000000000000 3$
+14$
+15$
+b01000000110000000000000000000000 6$
+17$
+18$
+b01000000110000000000000000000000 9$
+#3
+0!
+#4
+1!
+0"
+0#
+0%
+0&
+0(
+0)
+0+
+0,
+0.
+0/
+01
+02
+04
+05
+07
+08
+0:
+0;
+0=
+0>
+0@
+0A
+0C
+0D
+0r"
+0s"
+0u"
+0v"
+02#
+03#
+05#
+06#
+08#
+09#
+0;#
+0<#
+0>#
+0?#
+0A#
+0B#
+0D#
+0E#
+0G#
+0H#
+0J#
+0K#
+0M#
+0N#
+0V#
+0W#
+0Y#
+0Z#
+0h#
+0i#
+0k#
+0l#
+0n#
+0o#
+0q#
+0r#
+0t#
+0u#
+0w#
+0x#
+0.$
+0/$
+01$
+02$
+04$
+05$
+07$
+08$
+#5
+0!
+#6
+1!
+1F
+1G
+b01000000101000000000000000000000 H
+1I
+1J
+b11000000010000000000000000000000 K
+1L
+1M
+b01000000100000000000000000000000 N
+1O
+b11000000010000000000000000000000 Q
+1S
+1V
+1Y
+1h
+1p
+1q
+b01000000111000000000000000000000 r
+1s
+1t
+b11000000010000000000000000000000 u
+1v
+1w
+b01000000110000000000000000000000 x
+1y
+b11000000010000000000000000000000 {
+1}
+1""
+1%"
+14"
+1<"
+1="
+b01000001000100000000000000000000 >"
+1?"
+1@"
+b11000000010000000000000000000000 A"
+1B"
+1C"
+b01000001000000000000000000000000 D"
+1E"
+b11000000010000000000000000000000 G"
+1I"
+1L"
+1O"
+1^"
+1f"
+b01000001000100000000000000000000 h"
+1i"
+1j"
+b01000001000100000000000000000000 k"
+1x"
+b01000001000000000000000000000000 z"
+1{"
+b01000001000000000000000000000000 }"
+1~"
+1!#
+b01000001000000000000000000000000 "#
+1##
+b01000000100000000000000000000000 %#
+1&#
+b01000000100000000000000000000000 (#
+1)#
+1*#
+b01000000100000000000000000000000 +#
+1,#
+b01000000101000000000000000000000 .#
+1/#
+10#
+b01000000101000000000000000000000 1#
+1\#
+b11000000010000000000000000000000 ^#
+1_#
+1`#
+b11000000010000000000000000000000 a#
+1b#
+b01000000111000000000000000000000 d#
+1e#
+1f#
+b01000000111000000000000000000000 g#
+1z#
+b11000000010000000000000000000000 |#
+1}#
+1~#
+b11000000010000000000000000000000 !$
+1"$
+b11000000010000000000000000000000 $$
+1%$
+1&$
+b11000000010000000000000000000000 '$
+1:$
+b01000000110000000000000000000000 <$
+1=$
+b01000000110000000000000000000000 ?$
+1@$
+1A$
+b01000000110000000000000000000000 B$
+#7
+0!
+#8
+1!
+0F
+0G
+0I
+0J
+0L
+0M
+0S
+0Y
+0h
+0p
+0q
+0s
+0t
+0v
+0w
+0}
+0%"
+04"
+0<"
+0="
+0?"
+0@"
+0B"
+0C"
+0I"
+0O"
+0^"
+0f"
+0i"
+0j"
+0x"
+0{"
+0~"
+0!#
+0##
+0&#
+0)#
+0*#
+0,#
+0/#
+00#
+0_#
+0`#
+0b#
+0e#
+0f#
+0}#
+0~#
+0%$
+0&$
+0:$
+0=$
+0@$
+0A$
+#9
+0!
+#10
+1!
+1P
+1U
+b11000000100000000000000000000000 W
+1_
+1z
+1!"
+b11000000110000000000000000000000 #"
+1+"
+1F"
+1K"
+b11000001000000000000000000000000 M"
+1U"
+1]#
+1{#
+1#$
+#11
+0!
+#12
+1!
+0O
+0P
+0U
+0V
+0_
+0y
+0z
+0!"
+0""
+0+"
+0E"
+0F"
+0K"
+0L"
+0U"
+0\#
+0]#
+0z#
+0{#
+0"$
+0#$
+#13
+0!
+#14
+1!
+1[
+b01000000000000000000000000000000 ]
+1b
+1j
+1k
+b01000000100000000000000000000000 l
+1'"
+b01000000100000000000000000000000 )"
+1."
+16"
+17"
+b01000000110000000000000000000000 8"
+1Q"
+b01000000110000000000000000000000 S"
+1X"
+1`"
+1a"
+b01000001000000000000000000000000 b"
+1l"
+b01000000100000000000000000000000 n"
+1o"
+1p"
+b01000000100000000000000000000000 q"
+1P#
+b01000000000000000000000000000000 R#
+1S#
+1T#
+b01000000000000000000000000000000 U#
+1($
+b01000000110000000000000000000000 *$
+1+$
+1,$
+b01000000110000000000000000000000 -$
+#15
+0!
+#16
+1!
+0j
+0k
+06"
+07"
+0`"
+0a"
+0o"
+0p"
+0S#
+0T#
+0+$
+0,$
+#17
+0!
+#18
+1!
+1\
+1a
+b11000000100000000000000000000000 c
+1m
+b01000000110000000000000000000000 o
+1("
+1-"
+b11000000110000000000000000000000 /"
+19"
+b01000001001000000000000000000000 ;"
+1R"
+1W"
+b11000001000000000000000000000000 Y"
+1c"
+b01000001011000000000000000000000 e"
+1m"
+1Q#
+1)$
+#19
+0!
+#20
+1!
+0[
+0\
+0a
+0b
+0m
+0'"
+0("
+0-"
+0."
+09"
+0Q"
+0R"
+0W"
+0X"
+0c"
+0l"
+0m"
+0P#
+0Q#
+0($
+0)$
+#21
+0!
+#22
+1!
+1d
+b11000000000000000000000000000000 f
+10"
+b11000000000000000000000000000000 2"
+1Z"
+b11000000000000000000000000000000 \"
+#23
+0!

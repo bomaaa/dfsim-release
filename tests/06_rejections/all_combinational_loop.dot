@@ -1,0 +1,17 @@
+// A cycle formed entirely of Fork nodes (fk0 -> fk1 -> fk0) has no
+// stateful node anywhere in it -- an all-combinational loop, must be
+// rejected (exit 1) by the SCC check (§6.2). Each fork still respects
+// in-degree==1 (its one inbound edge just comes from its sibling in the
+// cycle) and out-degree>=2 (branches to a sink too), so this is
+// structurally legal per §3/§6.1 and only the loop check can catch it.
+digraph all_combinational_loop {
+  fk0 [opcode=fork];
+  fk1 [opcode=fork];
+  snk0 [opcode=output, file="tests/06_rejections/out_acl_a.hex"];
+  snk1 [opcode=output, file="tests/06_rejections/out_acl_b.hex"];
+
+  fk0 -> fk1;
+  fk0 -> snk0;
+  fk1 -> fk0;
+  fk1 -> snk1;
+}

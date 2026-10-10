@@ -1,0 +1,7 @@
+# Test 24 (row-hit pattern): ldx=0 means every access targets the SAME
+# address (base=0x1000) -- trivially the same DRAM row every time, the
+# cheapest case a real backend can serve. max_outstanding=1 serializes
+# every access so the backend's real per-access latency is fully
+# additive in total drain cycles (compare against io_config_rowconflict.txt).
+region R0 timing=ramulator config=configs/ramulator_ddr4.yaml clock_ns=1.0
+ld0 mem=load dimx=8 incx=1 ldx=0 startx=0 base=0x1000 region=R0 max_outstanding=1

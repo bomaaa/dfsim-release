@@ -1,0 +1,21 @@
+// Test 10: 3-operand FMA (extension beyond the base spec -- see
+// alu_ops.h). src_a/src_b/src_c -> fma0[port=a/b/c] -> sink.
+//
+// Two values:
+//   1) a=3F9132D9, b=3FEC78B5, c=C0061E7A -- a genuine cancellation case
+//      where float32(float32(a*b) + c) [double-rounded] gives 385D0000 but
+//      the correctly-rounded single-rounding fma gives 385C8AAB. Verifies
+//      compute_op actually uses std::fma and not a naive mul-then-add.
+//   2) a=2.0, b=3.0, c=4.0 -- simple hand check: 2*3+4 = 10.0 = 41200000.
+digraph test10 {
+  src_a [opcode=input, file="tests/10_fma/in_a.hex"];
+  src_b [opcode=input, file="tests/10_fma/in_b.hex"];
+  src_c [opcode=input, file="tests/10_fma/in_c.hex"];
+  fma0  [opcode=alu, op=ffma];
+  snk0  [opcode=output, file="tests/10_fma/out0.hex", expect_count=2];
+
+  src_a -> fma0 [port=a];
+  src_b -> fma0 [port=b];
+  src_c -> fma0 [port=c];
+  fma0 -> snk0;
+}

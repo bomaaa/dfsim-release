@@ -1,0 +1,15 @@
+// out[i] = a[i] * b[i] + 1.0, streamed one element per token.
+digraph quickstart {
+  a   [opcode=input,  file="a.hex"];
+  b   [opcode=input,  file="b.hex"];
+  one [opcode=const,  constVal=1065353216];   // 0x3F800000 = 1.0f
+  mul [opcode=fmul];
+  add [opcode=fadd];
+  out [opcode=output, file="out.hex"];
+
+  a   -> mul [port=a];
+  b   -> mul [port=b];
+  mul -> add [port=a];
+  one -> add [port=b];
+  add -> out;
+}

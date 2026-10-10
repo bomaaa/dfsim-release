@@ -1,0 +1,7 @@
+# x[0..7] at 0x1000, y[0..7] at 0x2000, both in the default region.
+ld mem=load  dimx=8 incx=1 ldx=1 startx=0 base=0x1000 max_outstanding=4 latency=2
+st mem=store dimx=8 incx=1 ldx=1 startx=0 base=0x2000
+
+# For real DRAM timing instead (needs `make WITH_RAMULATOR=1`), add
+#   region default timing=ramulator config=../../configs/ramulator_ddr4.yaml clock_ns=1.0
+# and drop latency= from the ld line.

@@ -1,0 +1,36 @@
+digraph {
+graph[II=1, II="1", arch_opts="rows=1 cols=2", cols="2", cpp_arch_id="elastic_RIKEN", rows="1"];
+node[shape=record, fixedsize=true, height=0.8, width=2, fontsize=7];
+  "0:io_left_0.io" [name="0:io_left_0.io", cycle=0, maps_to_op="nA_in", label="{0:io_left_0.io|nA_in}"];
+  "0:io_left_0.out" [name="0:io_left_0.out", cycle=0, maps_to_val="nA_in_out", label="{0:io_left_0.out|nA_in_out}"];
+  "0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.in_a" [name="0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.in_a", cycle=0, maps_to_val="nA_in_out", label="{0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.in_a|nA_in_out}"];
+  "0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.in_b" [name="0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.in_b", cycle=0, maps_to_val="nA_in_out", label="{0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.in_b|nA_in_out}"];
+  "0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken" [name="0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken", cycle=0, maps_to_op="nA_op", label="{0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken|nA_op}"];
+  "0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.out" [name="0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.out", cycle=0, maps_to_val="nA_op_out", label="{0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.out|nA_op_out}"];
+  "0:io_top_0.in" [name="0:io_top_0.in", cycle=0, maps_to_val="nA_op_out", label="{0:io_top_0.in|nA_op_out}"];
+  "0:io_top_0.io" [name="0:io_top_0.io", cycle=0, maps_to_op="nA_out", label="{0:io_top_0.io|nA_out}"];
+  "0:io_bottom_1.io" [name="0:io_bottom_1.io", cycle=0, maps_to_op="nB_in", label="{0:io_bottom_1.io|nB_in}"];
+  "0:io_bottom_1.out" [name="0:io_bottom_1.out", cycle=0, maps_to_val="nB_in_out", label="{0:io_bottom_1.out|nB_in_out}"];
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_a" [name="0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_a", cycle=0, maps_to_val="nB_in_out", label="{0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_a|nB_in_out}"];
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_b" [name="0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_b", cycle=0, maps_to_val="nB_in_out", label="{0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_b|nB_in_out}"];
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken" [name="0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken", cycle=0, maps_to_op="nB_op", label="{0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken|nB_op}"];
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.out" [name="0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.out", cycle=0, maps_to_val="nB_op_out", label="{0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.out|nB_op_out}"];
+  "0:io_right_0.in" [name="0:io_right_0.in", cycle=0, maps_to_val="nB_op_out", label="{0:io_right_0.in|nB_op_out}"];
+  "0:io_right_0.io" [name="0:io_right_0.io", cycle=0, maps_to_op="nB_out", label="{0:io_right_0.io|nB_out}"];
+  "0:io_left_0.io" -> "0:io_left_0.out";
+  "0:io_left_0.out" -> "0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.in_a";
+  "0:io_left_0.out" -> "0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.in_b";
+  "0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.in_a" -> "0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken";
+  "0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.in_b" -> "0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken";
+  "0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken" -> "0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.out";
+  "0:pe_c0_r0.FuncUnit.FuncUnit_FPALU.out" -> "0:io_top_0.in";
+  "0:io_top_0.in" -> "0:io_top_0.io";
+  "0:io_bottom_1.io" -> "0:io_bottom_1.out";
+  "0:io_bottom_1.out" -> "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_a";
+  "0:io_bottom_1.out" -> "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_b";
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_a" -> "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken";
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_b" -> "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken";
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken" -> "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.out";
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.out" -> "0:io_right_0.in";
+  "0:io_right_0.in" -> "0:io_right_0.io";
+}

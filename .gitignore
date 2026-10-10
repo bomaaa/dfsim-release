@@ -1,0 +1,36 @@
+# Build output (Makefile: BUILD_DIR=build, BIN=dfsim)
+/build/
+/dfsim
+
+# Standalone unit-test binaries built by tests/run_tests.sh and
+# tests/run_ramulator_tests.sh
+/tests/addr_gen_test
+/tests/elastic_fifo_test
+/tests/fork_chain_test
+/tests/mem_node_test
+/tests/ramulator_timing_model_test
+
+# Scratch output written by the test suites
+/tmp/
+
+# Stray compiled objects, if ever built outside build/
+*.o
+*.d
+*.obj
+
+# Python bytecode cache (scripts/)
+__pycache__/
+*.pyc
+
+# Editor / OS clutter
+*.swp
+*.swo
+*~
+.DS_Store
+.vscode/
+.idea/
+
+# Core dumps
+core
+core.*
+vgcore.*

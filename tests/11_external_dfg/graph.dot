@@ -1,0 +1,205 @@
+// Test 11: a real, unmodified DFG dump from an external HLS/dataflow
+// compiler toolchain (verbatim copy of fft_stockham_radix2_dfg.dot),
+// exercising every mechanic that file required beyond the base spec:
+// opcode= (not type=), input/output (not source/sink), ffma (not fma),
+// defaulted <node_name>.hex file paths, opcode=const with a decimal
+// constVal, operand=inN (not port=a/b/c) with non-contiguous numbering
+// (fadd/fsub use {in0,in2}), implicit multi-fanout with no explicit fork
+// nodes, and DOT's graph/node/edge default-attribute statements plus
+// comma-optional attribute lists. reference.py is an independent
+// interpreter of this same DFG (transcribed from its node/edge lists) used
+// as the golden output, since this graph is too large to hand-verify.
+digraph fft_stockham_radix2 {
+	graph [fontname=Courier fontsize=14 label="DFG: @fft_stockham_radix2" rankdir=TB splines=spline]
+	node [fontname=Courier fontsize=11 style="filled,rounded"]
+	edge [fontname=Courier fontsize=10]
+	v0 [label=in_im fillcolor=lightgreen opcode=input shape=ellipse]
+	v1 [label="in_im[1 x float]" fillcolor=lightgreen opcode=input shape=ellipse]
+	v2 [label="in_im[2 x float]" fillcolor=lightgreen opcode=input shape=ellipse]
+	v3 [label="in_im[512 x float]" fillcolor=lightgreen opcode=input shape=ellipse]
+	v4 [label="in_im[513 x float]" fillcolor=lightgreen opcode=input shape=ellipse]
+	v5 [label="in_im[514 x float]" fillcolor=lightgreen opcode=input shape=ellipse]
+	v6 [label=in_re fillcolor=lightgreen opcode=input shape=ellipse]
+	v7 [label="in_re[1 x float]" fillcolor=lightgreen opcode=input shape=ellipse]
+	v8 [label="in_re[2 x float]" fillcolor=lightgreen opcode=input shape=ellipse]
+	v9 [label="in_re[512 x float]" fillcolor=lightgreen opcode=input shape=ellipse]
+	v10 [label="in_re[513 x float]" fillcolor=lightgreen opcode=input shape=ellipse]
+	v11 [label="in_re[514 x float]" fillcolor=lightgreen opcode=input shape=ellipse]
+	vadd [label="fadd
+(float)" fillcolor=white opcode=fadd shape=box]
+	vsub [label="fsub
+(float)" fillcolor=white opcode=fsub shape=box]
+	vadd13 [label="fadd
+(float)" fillcolor=white opcode=fadd shape=box]
+	vsub14 [label="fsub
+(float)" fillcolor=white opcode=fsub shape=box]
+	store_at_entry__26 [label=out_re fillcolor=lightgrey opcode=output shape=box]
+	store_at_entry__27 [label=out_im fillcolor=lightgrey opcode=output shape=box]
+	vconst11 [label="0.000000e+00
+(float)" constVal=0 fillcolor=lightyellow opcode=const shape=diamond]
+	vsub19 [label="fsub
+(float)" fillcolor=white opcode=fsub shape=box]
+	vconst12 [label="1.000000e+00
+(float)" constVal=1065353216 fillcolor=lightyellow opcode=const shape=diamond]
+	vcall20 [label="ffma()
+(float)" fillcolor=plum opcode=ffma shape=hexagon]
+	vconst13 [label="-0.000000e+00
+(float)" constVal=2147483648 fillcolor=lightyellow opcode=const shape=diamond]
+	vcall21 [label="ffma()
+(float)" fillcolor=plum opcode=ffma shape=hexagon]
+	vadd22 [label="fadd
+(float)" fillcolor=white opcode=fadd shape=box]
+	store_at_entry__33 [label="out_re[3 x float]" fillcolor=lightgrey opcode=output shape=box]
+	vconst15 [label="-0.000000e+00
+(float)" constVal=2147483648 fillcolor=lightyellow opcode=const shape=diamond]
+	vcall25 [label="ffma()
+(float)" fillcolor=plum opcode=ffma shape=hexagon]
+	vadd26 [label="fadd
+(float)" fillcolor=white opcode=fadd shape=box]
+	store_at_entry__37 [label="out_im[3 x float]" fillcolor=lightgrey opcode=output shape=box]
+	vadd28 [label="fadd
+(float)" fillcolor=white opcode=fadd shape=box]
+	vsub29 [label="fsub
+(float)" fillcolor=white opcode=fsub shape=box]
+	vadd30 [label="fadd
+(float)" fillcolor=white opcode=fadd shape=box]
+	vsub31 [label="fsub
+(float)" fillcolor=white opcode=fsub shape=box]
+	store_at_entry__43 [label="out_re[1 x float]" fillcolor=lightgrey opcode=output shape=box]
+	store_at_entry__45 [label="out_im[1 x float]" fillcolor=lightgrey opcode=output shape=box]
+	vconst19 [label="0.000000e+00
+(float)" constVal=0 fillcolor=lightyellow opcode=const shape=diamond]
+	vsub36 [label="fsub
+(float)" fillcolor=white opcode=fsub shape=box]
+	vconst20 [label="1.000000e+00
+(float)" constVal=1065353216 fillcolor=lightyellow opcode=const shape=diamond]
+	vcall37 [label="ffma()
+(float)" fillcolor=plum opcode=ffma shape=hexagon]
+	vconst21 [label="-0.000000e+00
+(float)" constVal=2147483648 fillcolor=lightyellow opcode=const shape=diamond]
+	vcall38 [label="ffma()
+(float)" fillcolor=plum opcode=ffma shape=hexagon]
+	vadd39 [label="fadd
+(float)" fillcolor=white opcode=fadd shape=box]
+	store_at_entry__51 [label="out_re[4 x float]" fillcolor=lightgrey opcode=output shape=box]
+	vconst23 [label="-0.000000e+00
+(float)" constVal=2147483648 fillcolor=lightyellow opcode=const shape=diamond]
+	vcall42 [label="ffma()
+(float)" fillcolor=plum opcode=ffma shape=hexagon]
+	vadd43 [label="fadd
+(float)" fillcolor=white opcode=fadd shape=box]
+	store_at_entry__55 [label="out_im[4 x float]" fillcolor=lightgrey opcode=output shape=box]
+	vadd45 [label="fadd
+(float)" fillcolor=white opcode=fadd shape=box]
+	vsub46 [label="fsub
+(float)" fillcolor=white opcode=fsub shape=box]
+	vadd47 [label="fadd
+(float)" fillcolor=white opcode=fadd shape=box]
+	vsub48 [label="fsub
+(float)" fillcolor=white opcode=fsub shape=box]
+	store_at_entry__61 [label="out_re[2 x float]" fillcolor=lightgrey opcode=output shape=box]
+	store_at_entry__63 [label="out_im[2 x float]" fillcolor=lightgrey opcode=output shape=box]
+	vconst27 [label="0.000000e+00
+(float)" constVal=0 fillcolor=lightyellow opcode=const shape=diamond]
+	vsub53 [label="fsub
+(float)" fillcolor=white opcode=fsub shape=box]
+	vconst28 [label="1.000000e+00
+(float)" constVal=1065353216 fillcolor=lightyellow opcode=const shape=diamond]
+	vcall54 [label="ffma()
+(float)" fillcolor=plum opcode=ffma shape=hexagon]
+	vconst29 [label="-0.000000e+00
+(float)" constVal=2147483648 fillcolor=lightyellow opcode=const shape=diamond]
+	vcall55 [label="ffma()
+(float)" fillcolor=plum opcode=ffma shape=hexagon]
+	vadd56 [label="fadd
+(float)" fillcolor=white opcode=fadd shape=box]
+	store_at_entry__69 [label="out_re[5 x float]" fillcolor=lightgrey opcode=output shape=box]
+	vconst31 [label="-0.000000e+00
+(float)" constVal=2147483648 fillcolor=lightyellow opcode=const shape=diamond]
+	vcall59 [label="ffma()
+(float)" fillcolor=plum opcode=ffma shape=hexagon]
+	vadd60 [label="fadd
+(float)" fillcolor=white opcode=fadd shape=box]
+	store_at_entry__73 [label="out_im[5 x float]" fillcolor=lightgrey opcode=output shape=box]
+	v0 -> vadd13 [operand=in0]
+	v0 -> vsub14 [operand=in0]
+	v1 -> vadd30 [operand=in0]
+	v1 -> vsub31 [operand=in0]
+	v2 -> vadd47 [operand=in0]
+	v2 -> vsub48 [operand=in0]
+	v3 -> vadd13 [operand=in2]
+	v3 -> vsub14 [operand=in2]
+	v4 -> vadd30 [operand=in2]
+	v4 -> vsub31 [operand=in2]
+	v5 -> vadd47 [operand=in2]
+	v5 -> vsub48 [operand=in2]
+	v6 -> vadd [operand=in0]
+	v6 -> vsub [operand=in0]
+	v7 -> vadd28 [operand=in0]
+	v7 -> vsub29 [operand=in0]
+	v8 -> vadd45 [operand=in0]
+	v8 -> vsub46 [operand=in0]
+	v9 -> vadd [operand=in2]
+	v9 -> vsub [operand=in2]
+	v10 -> vadd28 [operand=in2]
+	v10 -> vsub29 [operand=in2]
+	v11 -> vadd45 [operand=in2]
+	v11 -> vsub46 [operand=in2]
+	vadd -> store_at_entry__26
+	vadd -> vcall20 [operand=in2]
+	vsub -> vcall20 [operand=in0]
+	vadd13 -> store_at_entry__27
+	vadd13 -> vsub19 [operand=in2]
+	vadd13 -> vcall25 [operand=in2]
+	vsub14 -> vcall21 [operand=in0]
+	vsub14 -> vcall25 [operand=in0]
+	vconst11 -> vsub19 [operand=in0]
+	vsub19 -> vcall21 [operand=in2]
+	vconst12 -> vcall20 [operand=in1]
+	vcall20 -> vadd22 [operand=in0]
+	vcall20 -> vadd26 [operand=in0]
+	vconst13 -> vcall21 [operand=in1]
+	vcall21 -> vadd22 [operand=in2]
+	vadd22 -> store_at_entry__33
+	vconst15 -> vcall25 [operand=in1]
+	vcall25 -> vadd26 [operand=in2]
+	vadd26 -> store_at_entry__37
+	vadd28 -> store_at_entry__43
+	vadd28 -> vcall37 [operand=in2]
+	vsub29 -> vcall37 [operand=in0]
+	vadd30 -> store_at_entry__45
+	vadd30 -> vsub36 [operand=in2]
+	vadd30 -> vcall42 [operand=in2]
+	vsub31 -> vcall38 [operand=in0]
+	vsub31 -> vcall42 [operand=in0]
+	vconst19 -> vsub36 [operand=in0]
+	vsub36 -> vcall38 [operand=in2]
+	vconst20 -> vcall37 [operand=in1]
+	vcall37 -> vadd39 [operand=in0]
+	vcall37 -> vadd43 [operand=in0]
+	vconst21 -> vcall38 [operand=in1]
+	vcall38 -> vadd39 [operand=in2]
+	vadd39 -> store_at_entry__51
+	vconst23 -> vcall42 [operand=in1]
+	vcall42 -> vadd43 [operand=in2]
+	vadd43 -> store_at_entry__55
+	vadd45 -> store_at_entry__61
+	vadd45 -> vcall54 [operand=in2]
+	vsub46 -> vcall54 [operand=in0]
+	vadd47 -> store_at_entry__63
+	vadd47 -> vsub53 [operand=in2]
+	vadd47 -> vcall59 [operand=in2]
+	vsub48 -> vcall55 [operand=in0]
+	vsub48 -> vcall59 [operand=in0]
+	vconst27 -> vsub53 [operand=in0]
+	vsub53 -> vcall55 [operand=in2]
+	vconst28 -> vcall54 [operand=in1]
+	vcall54 -> vadd56 [operand=in0]
+	vcall54 -> vadd60 [operand=in0]
+	vconst29 -> vcall55 [operand=in1]
+	vcall55 -> vadd56 [operand=in2]
+	vadd56 -> store_at_entry__69
+	vconst31 -> vcall59 [operand=in1]
+	vcall59 -> vadd60 [operand=in2]
+	vadd60 -> store_at_entry__73
+}

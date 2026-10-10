@@ -1,0 +1,13 @@
+// Test 2 (§9.2): single ALU, known latency.
+// src0 (1,2,3,4) [port=a], src1 (10,20,30,40) [port=b] -> add0(latency=3) -> sink
+// Expected sums (hex): B, 16, 21, 2C
+digraph test2 {
+  src0 [opcode=input, file="tests/02_single_alu/in0.hex"];
+  src1 [opcode=input, file="tests/02_single_alu/in1.hex"];
+  add0 [opcode=alu, op=add, latency=3];
+  snk0 [opcode=output, file="tests/02_single_alu/out0.hex", expect_count=4];
+
+  src0 -> add0 [port=a];
+  src1 -> add0 [port=b];
+  add0 -> snk0;
+}

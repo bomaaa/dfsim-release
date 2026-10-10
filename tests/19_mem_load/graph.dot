@@ -1,0 +1,13 @@
+// Test 19 (memory-mapped IO plan): basic load-from-memory. A mem_load
+// node generates 8 sequential addresses (base=0x1000, dimx=8, ldx=1) and
+// streams the memory contents at each through a buffer to a sink. See
+// io_config.txt for the address-generation parameters and mem_init.txt
+// for the memory region's pre-loaded contents.
+digraph test19 {
+  ld0 [opcode=mem_load];
+  buf0 [opcode=buffer, depth=2];
+  snk0 [opcode=output, file="tests/19_mem_load/out0.hex", expect_count=8];
+
+  ld0 -> buf0;
+  buf0 -> snk0;
+}

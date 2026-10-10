@@ -1,0 +1,8 @@
+digraph DFG {
+  "nA_in" [label="input", opcode="input"];
+  "nA_op" [label="ffma", opcode="ffma", cgra_iteration="batch7"];
+  "nA_out" [label="output", opcode="output", cgra_iteration="batch7"];
+  "nB_in" [label="input", opcode="input", cgra_iteration="tile-xyz"];
+  "nB_op" [label="fsub", opcode="fsub", cgra_iteration="tile-xyz"];
+  "nB_out" [label="output", opcode="output"];
+}

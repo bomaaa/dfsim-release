@@ -1,0 +1,29 @@
+digraph {
+graph[II=1, II="1", arch_opts="rows=1 cols=2", cols="2", cpp_arch_id="elastic_RIKEN", rows="1"];
+node[shape=record, fixedsize=true, height=0.8, width=2, fontsize=7];
+  "0:io_left_0.IOPin.io" [name="0:io_left_0.IOPin.io", cycle=0, maps_to_op="n1", label="{0:io_left_0.IOPin.io|n1}"];
+  "0:io_left_0.out" [name="0:io_left_0.out", cycle=0, maps_to_val="n1_out", label="{0:io_left_0.out|n1_out}"];
+  "0:pe_c0_r0.in3" [name="0:pe_c0_r0.in3", cycle=0, maps_to_val="n1_out", label="{0:pe_c0_r0.in3|n1_out}"];
+  "0:pe_c0_r0.fork.in" [name="0:pe_c0_r0.fork.in", cycle=0, maps_to_val="n1_out", label="{0:pe_c0_r0.fork.in|n1_out}"];
+  "0:pe_c0_r0.fork.out0" [name="0:pe_c0_r0.fork.out0", cycle=0, maps_to_val="n1_out", label="{0:pe_c0_r0.fork.out0|n1_out}"];
+  "0:pe_c0_r0.fork.out1" [name="0:pe_c0_r0.fork.out1", cycle=0, maps_to_val="n1_out", label="{0:pe_c0_r0.fork.out1|n1_out}"];
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_a" [name="0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_a", cycle=0, maps_to_val="n1_out", label="{0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_a|n1_out}"];
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_b" [name="0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_b", cycle=0, maps_to_val="n1_out", label="{0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_b|n1_out}"];
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken" [name="0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken", cycle=0, maps_to_op="n2", label="{0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken|n2}"];
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.out" [name="0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.out", cycle=0, maps_to_val="n2_out", label="{0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.out|n2_out}"];
+  "0:pe_c1_r0.buffA.buffer0" [name="0:pe_c1_r0.buffA.buffer0", cycle=0, maps_to_val="n1_out", label="{0:pe_c1_r0.buffA.buffer0|n1_out}"];
+  "0:io_right_0.in" [name="0:io_right_0.in", cycle=0, maps_to_val="n2_out", label="{0:io_right_0.in|n2_out}"];
+  "0:io_right_0.IOPin.io" [name="0:io_right_0.IOPin.io", cycle=0, maps_to_op="n3", label="{0:io_right_0.IOPin.io|n3}"];
+  "0:io_left_0.IOPin.io" -> "0:io_left_0.out";
+  "0:io_left_0.out" -> "0:pe_c0_r0.in3";
+  "0:pe_c0_r0.in3" -> "0:pe_c0_r0.fork.in";
+  "0:pe_c0_r0.fork.in" -> "0:pe_c0_r0.fork.out0";
+  "0:pe_c0_r0.fork.in" -> "0:pe_c0_r0.fork.out1";
+  "0:pe_c0_r0.fork.out0" -> "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_a";
+  "0:pe_c0_r0.fork.out1" -> "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_b";
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_a" -> "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken";
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.in_b" -> "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken";
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.fpunit_Riken" -> "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.out";
+  "0:pe_c1_r0.FuncUnit.FuncUnit_FPALU.out" -> "0:io_right_0.in";
+  "0:io_right_0.in" -> "0:io_right_0.IOPin.io";
+}

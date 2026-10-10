@@ -1,0 +1,18 @@
+// Test 9 (§9.9): deadlock detection. A fully-occupied-forever feedback loop
+// that can never satisfy its binary alu's join (port=b is fed only by the
+// loop itself, which never gets a first token) -- src0 can therefore never
+// be accepted either. With a deliberately tiny --max-cycles, verify exit
+// code 2 and that the stuck-node list actually names src0.
+digraph test9 {
+  src0 [opcode=input, file="tests/09_deadlock/in0.hex"];
+  add0 [opcode=alu, op=add];
+  buf0 [opcode=buffer, depth=1];
+  fk0  [opcode=fork];
+  snk0 [opcode=output, file="tests/09_deadlock/out0.hex"];
+
+  src0 -> add0 [port=a];
+  fk0 -> add0 [port=b];
+  add0 -> buf0;
+  buf0 -> fk0;
+  fk0 -> snk0;
+}

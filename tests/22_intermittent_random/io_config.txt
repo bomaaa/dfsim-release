@@ -1,0 +1,2 @@
+# Test 22: src0 presents valid on ~50% of cycles, seeded for reproducibility.
+src0 rate=random p=0.5 seed=123

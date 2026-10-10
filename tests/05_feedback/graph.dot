@@ -1,0 +1,42 @@
+// Test 5 (§9.5): feedback loop / running-sum accumulator.
+// src0 (1,2,3,4,5) -> add0[port=a]
+// buf0(depth=1, initial=0) -> add0[port=b]
+// add0 -> fk0 -> { snk0, buf0 }
+//
+// buf0's `initial=00000000` seeds the accumulator at 0 (see
+// elastic_fifo.h / buffer_node.h for why the base spec's primitive set
+// cannot bootstrap a feedback loop without this). Fork sits right after
+// add0's own output (not after the seeded buffer), so the sink only ever
+// sees genuine computed sums: 1, 3, 6, 10, 15.
+//
+// This is the key test of §5 Phase B's fixed-point convergence on real
+// feedback: each new addition is only computable once the *previous* sum
+// has round-tripped through add0 -> fk0 -> buf0 and back to add0's port b,
+// so the loop is inherently rate-limited by its own round-trip latency
+// (unlike test 3's independently-streamed operands).
+//
+// Expected outcome (and why exit code 2 is *correct* here, not a bug):
+// once src0 is exhausted, the last computed sum (15) round-trips into
+// buf0 one final time and can never drain -- add0's port b readiness is
+// gated on port a also being valid (§2.4 join), and port a will never be
+// valid again. A permanently-dangling feedback edge after a finite source
+// exhausts is an inherent property of any accumulator built from purely
+// static, token-count-agnostic dataflow primitives (deciding "we're done,
+// stop feeding back" is a dynamic, data-dependent control decision, which
+// §10 explicitly puts out of scope) -- not something a different topology
+// can avoid. So: verify the sink receives exactly 1,3,6,10,15 in order,
+// and separately verify the run correctly reports deadlock (exit 2) with
+// buf0 named as the stuck node, rather than expecting a clean drain.
+digraph test5 {
+  src0 [opcode=input, file="tests/05_feedback/in0.hex"];
+  add0 [opcode=alu, op=add];
+  buf0 [opcode=buffer, depth=1, initial=00000000];
+  fk0  [opcode=fork];
+  snk0 [opcode=output, file="tests/05_feedback/out0.hex", expect_count=5];
+
+  src0 -> add0 [port=a];
+  buf0 -> add0 [port=b];
+  add0 -> fk0;
+  fk0  -> snk0;
+  fk0  -> buf0;
+}

@@ -1,0 +1,12 @@
+// opcode=join is not a supported node type -- must be rejected (exit 1) with
+// the specific friendly message from §2.4.
+digraph type_join {
+  src0 [opcode=input, file="tests/06_rejections/seed.hex"];
+  src1 [opcode=input, file="tests/06_rejections/seed.hex"];
+  j0   [opcode=join];
+  snk0 [opcode=output, file="tests/06_rejections/out_join.hex"];
+
+  src0 -> j0;
+  src1 -> j0;
+  j0 -> snk0;
+}

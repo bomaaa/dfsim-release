@@ -1,0 +1,12 @@
+// Test 1 (§9.1): straight pipe. source -> buffer(depth=1) -> sink.
+// 5 known input values. Each value should appear at the sink exactly 1
+// cycle after the source emits it, and the run should drain in exactly
+// 5 + 1 = 6 cycles.
+digraph test1 {
+  src0 [opcode=input, file="tests/01_straight_pipe/in0.hex"];
+  buf0 [opcode=buffer, depth=1];
+  snk0 [opcode=output, file="tests/01_straight_pipe/out0.hex", expect_count=5];
+
+  src0 -> buf0;
+  buf0 -> snk0;
+}

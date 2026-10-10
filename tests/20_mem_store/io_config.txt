@@ -1,0 +1,2 @@
+# Test 20: st0 generates 8 sequential word addresses starting at 0x2000.
+st0 mem=store dimx=8 incx=1 ldx=1 startx=0 base=0x2000

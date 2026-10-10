@@ -1,0 +1,11 @@
+// Test 8 (§9.8): float domain values pass through, not fatal.
+// fsqrt fed -4.0 (bit pattern C0800000) -- verify exit 0 and the sink
+// receives the IEEE-754 NaN bit pattern (not a crash / not a fatal error).
+digraph test8 {
+  src0  [opcode=input, file="tests/08_float_domain/in0.hex"];
+  sqrt0 [opcode=alu, op=fsqrt];
+  snk0  [opcode=output, file="tests/08_float_domain/out0.hex"];
+
+  src0 -> sqrt0;
+  sqrt0 -> snk0;
+}

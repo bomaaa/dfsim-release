@@ -1,0 +1,32 @@
+# --fu-config for the full 8x32 fabric's fpunit_Riken_32b_U35 +
+# cgrame_FPUnit_Riken_wrapper_size_32 (corrected, combinational
+# stop_upstream/valid_downstream wrapper -- "by liu"). Full 10-opcode
+# unit (opcode is 4 bits): add/sub/mul/fma/fmsub share the same physical
+# multiply-then-add datapath and so share one latency; the remaining five
+# each have their own dedicated unit.
+#
+# Latencies are read off the wrapper's `assign valid_downstream = ...
+# register[B]` table as `23 - B` cycles (the fixed-latency read is now
+# combinational, not registered -- see the corrected wrapper). This
+# matches the built-in default table in src/alu_ops.cpp exactly; this
+# file exists as an explicit, reusable artifact of that audit, and as a
+# template for a future PE variant's config.
+#
+# mnemonic  latency
+fadd    4
+fsub    4
+fmul    4
+ffma    4
+fmsub   4
+fexp    5
+flog    9
+fdiv    7
+fsqrt   13
+# "sqrt" is a separate table entry from "fsqrt" in alu_ops.cpp (an alias
+# used by this project's n-body DFG source toolchain, which spells the
+# opcode attribute "sqrt" rather than "fsqrt") -- both resolve to the same
+# Op::FSqrt, but FuConfig matches by literal mnemonic string, so both
+# spellings need their own line here or a mapped graph using the "sqrt"
+# spelling (e.g. tests/14_nbody_mapped) will be rejected as "unsupported".
+sqrt    13
+cmp     1

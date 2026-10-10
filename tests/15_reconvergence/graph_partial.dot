@@ -1,0 +1,39 @@
+// Permanent regression test for a real bug found while validating
+// src/reconvergence.cpp against the real benchmarks/nbody_dfg.dot kernel
+// (which computes exactly this shape, e.g. dx*dx+... in its force
+// calculation): a ternary ffma computing roughly `dx*dx + c`, where dx is
+// forked to *both* operand a (directly) and operand b (through two extra
+// buffer hops), while operand c is an unrelated third input.
+//
+// Only 2 of ffma's 3 operands share a fork -- the first version of this
+// analysis required *all* operands to agree, silently reported "no
+// reconvergence" for every such join (including 12 of them in the real
+// nbody kernel), and a later stats.cpp bug (forgetting to actually store
+// the resolved ForkNode*) null-dereferenced and crashed the whole `--stats`
+// run the moment a partial (not full-arity) match was ever found -- this
+// exact ternary/imbalanced shape is what's needed to exercise that path;
+// the plain binary case in graph.dot does not.
+//
+// Expected: --stats resolves operands a and b (not c) to fk0, cost
+// a=0 (direct from fork), b=2 (two buffer hops), imbalance 2.
+digraph test15_partial {
+  src_x1 [opcode=input, file="tests/15_reconvergence/px1.hex"];
+  src_x2 [opcode=input, file="tests/15_reconvergence/px2.hex"];
+  src_c  [opcode=input, file="tests/15_reconvergence/pc.hex"];
+  dx   [opcode=fsub];
+  fk0  [opcode=fork];
+  b1   [opcode=buffer, depth=1];
+  b2   [opcode=buffer, depth=1];
+  fma0 [opcode=ffma];
+  snk0 [opcode=output, file="tests/15_reconvergence/pout0.hex", expect_count=1];
+
+  src_x2 -> dx [port=a];
+  src_x1 -> dx [port=b];
+  dx -> fk0;
+  fk0 -> fma0 [operand=in0];
+  fk0 -> b1;
+  b1 -> b2;
+  b2 -> fma0 [operand=in1];
+  src_c -> fma0 [operand=in2];
+  fma0 -> snk0;
+}

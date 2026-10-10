@@ -1,0 +1,28 @@
+// Test 15: a deliberate fork -> two structurally-imbalanced branches ->
+// join, to validate src/reconvergence.cpp's static analysis.
+//
+// src0 -> fk0 -> { add0[port=a]                              (0 hops)
+//                  buf1 -> buf2 -> buf3 -> add0[port=b] }     (3 hops)
+//
+// Branch a costs 0 (fork feeds the join directly); branch b costs 3 (three
+// depth=1 buffer hops, 1 cycle each). Expected static imbalance: 3 cycles,
+// attributed to fk0. Both branches carry the same unmodified value, so
+// add0's own result (2x the input) also checks the wiring is actually
+// correct and not just accidentally matching on stats alone.
+digraph test15 {
+  src0 [opcode=input, file="tests/15_reconvergence/in0.hex"];
+  fk0  [opcode=fork];
+  buf1 [opcode=buffer, depth=1];
+  buf2 [opcode=buffer, depth=1];
+  buf3 [opcode=buffer, depth=1];
+  add0 [opcode=alu, op=add, latency=1];
+  snk0 [opcode=output, file="tests/15_reconvergence/out0.hex", expect_count=1];
+
+  src0 -> fk0;
+  fk0 -> add0 [port=a];
+  fk0 -> buf1;
+  buf1 -> buf2;
+  buf2 -> buf3;
+  buf3 -> add0 [port=b];
+  add0 -> snk0;
+}

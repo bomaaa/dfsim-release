@@ -1,0 +1,12 @@
+// Memory-to-memory version of a vector scale: y[i] = 2.0 * x[i].
+// The load/store address patterns live in io_config.txt.
+digraph memory {
+  ld  [opcode=mem_load];
+  two [opcode=const, constVal=1073741824];    // 0x40000000 = 2.0f
+  mul [opcode=fmul];
+  st  [opcode=mem_store];
+
+  ld  -> mul [port=a];
+  two -> mul [port=b];
+  mul -> st;
+}

@@ -1,0 +1,28 @@
+// Permanent regression test for a real reporting gap found on the real
+// benchmarks/nbody_mapped.dot netlist: a resolved reconvergence (fork
+// shared by 2+ operands) whose branches happen to have *equal* structural
+// cost (imbalance 0) was silently swallowed by the "worst offenders"
+// list's own imbalance>0 filter, leaving a dangling
+// "N found a fork shared by 2+ operands" line immediately followed by
+// nothing -- indistinguishable from "the feature isn't printing anything"
+// unless you already know 0-imbalance entries are being filtered out.
+//
+// fork fk0's two branches each pass through exactly one buffer hop before
+// reaching add0 -- costs [a=1, b=1], imbalance 0. --stats must say so
+// explicitly ("all 1 resolved join(s) are perfectly balanced"), not print
+// an empty, unexplained "worst offenders" section.
+digraph test15_balanced {
+  src0 [opcode=input, file="tests/15_reconvergence/bin0.hex"];
+  fk0  [opcode=fork];
+  bufa [opcode=buffer, depth=1];
+  bufb [opcode=buffer, depth=1];
+  add0 [opcode=alu, op=add, latency=1];
+  snk0 [opcode=output, file="tests/15_reconvergence/bout0.hex", expect_count=1];
+
+  src0 -> fk0;
+  fk0 -> bufa;
+  bufa -> add0 [port=a];
+  fk0 -> bufb;
+  bufb -> add0 [port=b];
+  add0 -> snk0;
+}

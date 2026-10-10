@@ -1,0 +1,10 @@
+// Test 20 (memory-mapped IO plan): basic store-to-memory. A plain
+// opcode=input source feeds a mem_store node, which generates 8
+// sequential write addresses (base=0x2000, dimx=8, ldx=1). See
+// io_config.txt for the address-generation parameters.
+digraph test20 {
+  src0 [opcode=input, file="tests/20_mem_store/in0.hex"];
+  st0 [opcode=mem_store];
+
+  src0 -> st0;
+}

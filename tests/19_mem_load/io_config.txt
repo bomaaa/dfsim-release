@@ -1,0 +1,2 @@
+# Test 19: ld0 generates 8 sequential word addresses starting at 0x1000.
+ld0 mem=load dimx=8 incx=1 ldx=1 startx=0 base=0x1000 max_outstanding=4 latency=2

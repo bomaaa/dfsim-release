@@ -1,0 +1,5 @@
+digraph DFG {
+  "n1" [label="input", opcode="input", cgra_type="f32"];
+  "n2" [label="fadd", opcode="fadd", cgra_type="f32"];
+  "n3" [label="output", opcode="output", cgra_type="f32"];
+}

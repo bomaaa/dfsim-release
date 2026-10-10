@@ -1,0 +1,13 @@
+// Test 23 (memory-mapped IO plan): deterministic fixed duty-cycle
+// intermittent data rate, on both a source and a sink in the same graph.
+// Unlike rate=random, duty-cycle gating has no RNG at all -- the drain
+// cycle count is exactly reproducible and hand-verifiable (see
+// run_tests.sh for the expected value and the reasoning behind it).
+digraph test23 {
+  src0 [opcode=input, file="tests/23_intermittent_duty/in0.hex"];
+  buf0 [opcode=buffer, depth=2];
+  snk0 [opcode=output, file="tests/23_intermittent_duty/out0.hex", expect_count=5];
+
+  src0 -> buf0;
+  buf0 -> snk0;
+}

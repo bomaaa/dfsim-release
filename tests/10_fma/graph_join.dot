@@ -1,0 +1,20 @@
+// Extra check (not part of the checked-in regression suite): port c is
+// deliberately delayed by two extra buffer stages relative to a/b, to
+// confirm fma's join genuinely requires all THREE operands simultaneously
+// present (not just two) before it fires -- inspected via --trace.
+digraph test10_join {
+  src_a [opcode=input, file="tests/10_fma/in_a.hex"];
+  src_b [opcode=input, file="tests/10_fma/in_b.hex"];
+  src_c [opcode=input, file="tests/10_fma/in_c.hex"];
+  d1 [opcode=buffer, depth=1];
+  d2 [opcode=buffer, depth=1];
+  fma0  [opcode=alu, op=ffma];
+  snk0  [opcode=output, file="tests/10_fma/out_join.hex"];
+
+  src_a -> fma0 [port=a];
+  src_b -> fma0 [port=b];
+  src_c -> d1;
+  d1 -> d2;
+  d2 -> fma0 [port=c];
+  fma0 -> snk0;
+}

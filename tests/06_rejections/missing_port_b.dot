@@ -1,0 +1,11 @@
+// A binary alu missing a port=b edge -- must be rejected (exit 1).
+digraph missing_port_b {
+  src0 [opcode=input, file="tests/06_rejections/seed.hex"];
+  src1 [opcode=input, file="tests/06_rejections/seed.hex"];
+  add0 [opcode=alu, op=add];
+  snk0 [opcode=output, file="tests/06_rejections/out_mp.hex"];
+
+  src0 -> add0 [port=a];
+  src1 -> add0;   // missing port=b
+  add0 -> snk0;
+}

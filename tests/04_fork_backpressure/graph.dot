@@ -1,0 +1,47 @@
+// Test 4 (§9.4): fork fan-out with unequal backpressure.
+//
+// Note on construction: a Sink is unconditionally ready (§2.3), so it can
+// never itself be the source of backpressure -- an acyclic chain of
+// buffers/ALUs terminating directly in a sink is *always* ready throughout
+// (each stage's ready_in resolves to true every cycle, since fired_out is
+// always true once the sink absorbs anything unconditionally). Real,
+// observable stalling therefore has to come from a binary ALU's *join*
+// synchronization: add_b's port-a readiness is gated by in_b.valid
+// (§2.4/§2.5), so branch B genuinely stalls (and, since fork only fires
+// when *all* outputs are ready, drags sink_a's branch down with it) for as
+// long as port b isn't valid yet.
+//
+// src_main -> fork -> { sink_a (direct, always ready),
+//                        buf1(depth=1) -> add_b[port=a] }
+// src_slow -> delay1(depth=1) -> delay2(depth=1) -> add_b[port=b]
+// add_b(op=add, latency=1) -> sink_b
+//
+// delay1/delay2 give port b two extra cycles of startup latency relative to
+// port a's path, so add_b's join genuinely isn't satisfiable for the first
+// couple of cycles -- verify fork correctly stalls src_main (sink_a's
+// values are neither dropped nor duplicated) until both branches can
+// accept, then verify the final sums.
+digraph test4 {
+  src_main [opcode=input, file="tests/04_fork_backpressure/in_main.hex"];
+  src_slow [opcode=input, file="tests/04_fork_backpressure/in_slow.hex"];
+
+  fk0   [opcode=fork];
+  buf1  [opcode=buffer, depth=1];
+  delay1 [opcode=buffer, depth=1];
+  delay2 [opcode=buffer, depth=1];
+  add_b [opcode=alu, op=add, latency=1];
+
+  sink_a [opcode=output, file="tests/04_fork_backpressure/out_a.hex", expect_count=5];
+  sink_b [opcode=output, file="tests/04_fork_backpressure/out_b.hex", expect_count=5];
+
+  src_main -> fk0;
+  fk0 -> sink_a;
+  fk0 -> buf1;
+  buf1 -> add_b [port=a];
+
+  src_slow -> delay1;
+  delay1 -> delay2;
+  delay2 -> add_b [port=b];
+
+  add_b -> sink_b;
+}

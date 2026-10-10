@@ -1,0 +1,4 @@
+# Test 21: both omit region= -- they implicitly share the "default"
+# region. ld0 reads exactly the address range st0 writes.
+st0 mem=store dimx=4 incx=1 ldx=1 startx=0 base=0x3000
+ld0 mem=load dimx=4 incx=1 ldx=1 startx=0 base=0x3000 max_outstanding=4 latency=1

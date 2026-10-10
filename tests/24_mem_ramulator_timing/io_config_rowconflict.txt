@@ -1,0 +1,8 @@
+# Test 24 (row-conflict pattern): ldx=0x40000 (x word_bytes=4 ==
+# 0x100000 = 1MB byte stride) jumps every access to a wildly different
+# address, defeating row-buffer locality on purpose -- the most
+# expensive case a real backend can serve. Same dimx/max_outstanding as
+# io_config_rowhit.txt, so the ONLY difference between the two runs is
+# DRAM access-pattern timing (compare total drain cycles between them).
+region R0 timing=ramulator config=configs/ramulator_ddr4.yaml clock_ns=1.0
+ld0 mem=load dimx=8 incx=1 ldx=0x40000 startx=0 base=0x1000 region=R0 max_outstanding=1

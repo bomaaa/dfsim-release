@@ -1,0 +1,31 @@
+// Test 16 (real gaps found consuming benchmarks/blackscholes_dfg.dot):
+// two distinct issues, both exercised here.
+//
+// 1. dot_parser.cpp's tokenizer only recognized a leading '-' as the
+//    start of an edge arrow ("->"); anywhere else -- e.g. a bare,
+//    unquoted negative attribute value like `value=-2.5` below -- it had
+//    no fallback and failed with "unexpected character '-'". Real DFG
+//    dumps from some toolchains carry a purely cosmetic `value=` (and
+//    `datatype=`) attribute alongside `constVal=` on const nodes; dfsim
+//    never reads `value=` at all (only `constVal=`), so it must still be
+//    tolerated even when negative, exactly like `label=`/`datatype=`.
+// 2. "ffms" is another toolchain's spelling for the same fused
+//    multiply-subtract op this project already knows as "fmsub" (an
+//    alias, same pattern as "sqrt"/"fsqrt").
+//
+// c's `value=-2.5` below is deliberately unrelated to c's real value
+// (constVal, a plain non-negative bit pattern) -- it's cosmetic-only,
+// present purely to exercise the parser fix; c actually holds -1.0f.
+// Expected: 2.0*3.0 - (-1.0) = 7.0f = 0x40E00000.
+digraph test16 {
+  a [opcode=input, file="tests/16_negative_and_ffms/a.hex"];
+  b [opcode=input, file="tests/16_negative_and_ffms/b.hex"];
+  c [opcode=const, constVal=3212836864, value=-2.5, datatype=float32];
+  m [opcode=ffms];
+  snk [opcode=output, file="tests/16_negative_and_ffms/out.hex", expect_count=1];
+
+  a -> m [operand=in0];
+  b -> m [operand=in1];
+  c -> m [operand=in2];
+  m -> snk;
+}

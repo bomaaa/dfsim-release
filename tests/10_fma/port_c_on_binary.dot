@@ -1,0 +1,24 @@
+// port=a and port=c (not port=b) on a binary op -- used to be a hard
+// rejection ('c' out of range for arity 2), but the rank-based operand-slot
+// assignment (graph.cpp: sort distinct keys, assign by rank, not by literal
+// value) now accepts any 2 distinct keys, needed to tolerate the real DFG
+// source toolchain's non-contiguous operand=inN numbering (fadd/fsub use
+// {in0,in2}, skipping in1 -- see fft_stockham_radix2_dfg.dot). Confirms
+// port=a/port=c on a binary op ranks correctly to slot0/slot1.
+//
+// op=add is *integer* add (§4.3), not fadd -- in_a.hex/in_b.hex happen to
+// hold float32 bit patterns (reused from the fma tests), so the correct
+// reference here is the raw 32-bit wrapping integer sum of those bit
+// patterns, not a float sum:
+//   0x3F9132D9 + 0x3FEC78B5 mod 2^32 = 0x7F7DAB8E
+//   0x40000000 + 0x40400000 mod 2^32 = 0x80400000
+digraph port_c_on_binary {
+  src_a [opcode=input, file="tests/10_fma/in_a.hex"];
+  src_b [opcode=input, file="tests/10_fma/in_b.hex"];
+  add0  [opcode=alu, op=add];
+  snk0  [opcode=output, file="tests/10_fma/out_badport.hex"];
+
+  src_a -> add0 [port=a];
+  src_b -> add0 [port=c];
+  add0 -> snk0;
+}

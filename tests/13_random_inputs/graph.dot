@@ -1,0 +1,16 @@
+// Test 13: --random-inputs CLI flag. A trivial single-input passthrough
+// (source -> sink) isolated in its own directory so this test never
+// touches another test's hand-crafted input/output files. Both files are
+// generated on every run (and the no-seed checks make their contents
+// differ each time), so they live in tmp/ rather than this directory --
+// keeping them here left the tree dirty after every `make test`. Used to verify:
+// generated dataflit count matches the requested N, every value is a
+// valid non-subnormal/finite float32 bit pattern, the same --seed
+// reproduces identical data, omitting --seed does not, and the generated
+// values actually flow through the simulator correctly (sink output
+// equals source input, bit for bit).
+digraph random_inputs_test {
+  src0 [opcode=input, file="tmp/13_in0.hex"];
+  snk0 [opcode=output, file="tmp/13_out0.hex"];
+  src0 -> snk0;
+}

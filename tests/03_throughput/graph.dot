@@ -1,0 +1,14 @@
+// Test 3 (§9.3): back-to-back throughput. Same shape as test 2 but
+// latency=1 and 1000 values per source -- assert the ALU accepts a new
+// operand pair every cycle once both sources are streaming (full
+// pipeline throughput, not just single-token latency).
+digraph test3 {
+  src0 [opcode=input, file="tests/03_throughput/in0.hex"];
+  src1 [opcode=input, file="tests/03_throughput/in1.hex"];
+  add0 [opcode=alu, op=add, latency=1];
+  snk0 [opcode=output, file="tests/03_throughput/out0.hex", expect_count=1000];
+
+  src0 -> add0 [port=a];
+  src1 -> add0 [port=b];
+  add0 -> snk0;
+}

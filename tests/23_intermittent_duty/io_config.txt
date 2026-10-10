@@ -1,0 +1,4 @@
+# Test 23: src0 presents valid on 1 of every 3 cycles; snk0 accepts on
+# 1 of every 2 cycles -- both deterministic, no RNG.
+src0 rate=duty active=1 period=3
+snk0 rate=duty active=1 period=2

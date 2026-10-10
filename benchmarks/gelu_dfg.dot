@@ -1,0 +1,46 @@
+digraph "gelu___omp_offloading_10301_5249da49_gelu_l19" {
+	label="gelu___omp_offloading_10301_5249da49_gelu_l19";
+	//Graph Properties
+
+	Node0x8015820 [shape=record,opcode=input,data=x,label="{Load_134284656}"];
+	Node0x8015820 -> Node0x805cee0[operand=in0];
+	Node0x8015820 -> Node0x8064640[operand=in2];
+	Node0x8015820 -> Node0x80646e0[operand=in0];
+	Node0x8015820 -> Node0x80647a0[operand=in0];
+	Node0x8015820 -> Node0x80647a0[operand=in1];
+	Node0x80135b0 [shape=record,opcode=output,data=y,label="{Store_134290704}"];
+	Node0x805cee0 [shape=record,type=op,opcode=fmul,label="{fmul_134288560}"];
+	Node0x805cee0 -> Node0x805a4a0[operand=in0];
+	Node0x8064640 [shape=record,type=op,opcode=ffma,label="{ffma_134279264}"];
+	Node0x8064640 -> Node0x805a560[operand=in0];
+	Node0x80646e0 [shape=record,type=op,opcode=fmul,label="{fmul_134284944}"];
+	Node0x80646e0 -> Node0x8064640[operand=in0];
+	Node0x80647a0 [shape=record,type=op,opcode=fmul,label="{fmul_134284800}"];
+	Node0x80647a0 -> Node0x80646e0[operand=in1];
+	Node0x805a4a0 [shape=record,type=op,opcode=fmul,label="{fmul_134290336}"];
+	Node0x805a4a0 -> Node0x80135b0[operand=in0];
+	Node0x805a560 [shape=record,type=op,opcode=fmul,label="{fmul_134288016}"];
+	Node0x805a560 -> Node0x805a640[operand=in0];
+	Node0x805a640 [shape=record,type=op,opcode=fexp,label="{fexp_134288224}"];
+	Node0x805a640 -> Node0x805a6e0[operand=in0];
+	Node0x805a640 -> Node0x8008930[operand=in0];
+	Node0x805a6e0 [shape=record,type=op,opcode=fadd,label="{fadd_134289040}"];
+	Node0x805a6e0 -> Node0x80089f0[operand=in1];
+	Node0x8008930 [shape=record,type=op,opcode=fadd,label="{fadd_134288800}"];
+	Node0x8008930 -> Node0x80089f0[operand=in0];
+	Node0x80089f0 [shape=record,type=op,opcode=fdiv,label="{fdiv_134289984}"];
+	Node0x80089f0 -> Node0x8008ab0[operand=in0];
+	Node0x8008ab0 [shape=record,type=op,opcode=fadd,label="{fadd_134290192}"];
+	Node0x8008ab0 -> Node0x805a4a0[operand=in1];
+	Node0x8008b70 [shape=record,opcode=const,constVal="1",datatype=float32,value=0.5000,label="{Const_134288432|datatype=float32,value=0.5000}"];
+	Node0x8008b70 -> Node0x805cee0[operand=in1];
+	Node0x8008c10 [shape=record,opcode=const,constVal="1",datatype=float32,value=0.0447,label="{Const_134287600|datatype=float32,value=0.0447}"];
+	Node0x8008c10 -> Node0x8064640[operand=in1];
+	Node0x806ebd0 [shape=record,opcode=const,constVal="1",datatype=float32,value=1.5958,label="{Const_134287888|datatype=float32,value=1.5958}"];
+	Node0x806ebd0 -> Node0x805a560[operand=in1];
+	Node0x806ec50 [shape=record,opcode=const,constVal="1",datatype=float32,value=-1.0000,label="{Const_134288912|datatype=float32,value=-1.0000}"];
+	Node0x806ec50 -> Node0x805a6e0[operand=in1];
+	Node0x806ecf0 [shape=record,opcode=const,constVal="1",datatype=float32,value=1.0000,label="{Const_134288672|datatype=float32,value=1.0000}"];
+	Node0x806ecf0 -> Node0x8008930[operand=in1];
+	Node0x806ecf0 -> Node0x8008ab0[operand=in1];
+}

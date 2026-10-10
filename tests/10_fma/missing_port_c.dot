@@ -1,0 +1,11 @@
+// fma missing its port=c edge -- must be rejected (exit 1).
+digraph missing_port_c {
+  src_a [opcode=input, file="tests/10_fma/in_a.hex"];
+  src_b [opcode=input, file="tests/10_fma/in_b.hex"];
+  fma0  [opcode=alu, op=ffma];
+  snk0  [opcode=output, file="tests/10_fma/out_missing_c.hex"];
+
+  src_a -> fma0 [port=a];
+  src_b -> fma0 [port=b];
+  fma0 -> snk0;
+}

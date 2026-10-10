@@ -1,0 +1,14 @@
+// fma with 3 inbound edges but ports a,a,b (duplicate port=a, no port=c)
+// -- must be rejected (exit 1) with the duplicate-port message.
+digraph fma_duplicate_port {
+  src_a [opcode=input, file="tests/10_fma/in_a.hex"];
+  src_b [opcode=input, file="tests/10_fma/in_b.hex"];
+  src_c [opcode=input, file="tests/10_fma/in_c.hex"];
+  fma0  [opcode=alu, op=ffma];
+  snk0  [opcode=output, file="tests/10_fma/out_dup.hex"];
+
+  src_a -> fma0 [port=a];
+  src_b -> fma0 [port=a];
+  src_c -> fma0 [port=b];
+  fma0 -> snk0;
+}

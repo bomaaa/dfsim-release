@@ -1,0 +1,19 @@
+// Confirms the SCC check does NOT falsely reject a valid loop that does
+// contain a stateful node (§9.6's suggested simplest positive case).
+// add0 -> buf0 -> fk0 -> {add0[port=b], snk0} forms a cycle through add0
+// and buf0 (both stateful), so this must load successfully (it will still
+// deadlock at *runtime* since nothing ever seeds the feedback path with an
+// initial value -- expected, and irrelevant to this load-time-only test).
+digraph valid_loop_with_buffer {
+  src0 [opcode=input, file="tests/06_rejections/seed.hex"];
+  add0 [opcode=alu, op=add];
+  buf0 [opcode=buffer, depth=1];
+  fk0  [opcode=fork];
+  snk0 [opcode=output, file="tests/06_rejections/out_vlb.hex"];
+
+  src0 -> add0 [port=a];
+  fk0 -> add0 [port=b];
+  add0 -> buf0;
+  buf0 -> fk0;
+  fk0 -> snk0;
+}
