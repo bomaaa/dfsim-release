@@ -4,12 +4,13 @@ dfsim is a cycle-accurate simulator for **elastic (latency-insensitive)
 dataflow fabrics** — the valid/ready-handshake compute arrays that CGRAs
 (Coarse-Grained Reconfigurable Arrays) implement. Give it a dataflow graph,
 or a placed-and-routed CGRA netlist from [CGRA-ME](http://cgra-me.ece.utoronto.ca/),
-and it simulates every handshake cycle by cycle, computes the actual
-values, and tells you how many cycles the kernel takes and where it stalls.
+specifically elastic_RIKEN architecture, and it simulates every handshake
+cycle by cycle, computes the actual values, and tells you how many cycles
+the kernel takes and where it stalls.
 
 It's built for the impatient mapper: someone who has just produced a
 mapping and wants to know *now* whether it computes the right thing and how
-well it performs — in a second, not after an RTL simulation.
+well it performs, in a second, not after an RTL simulation.
 
 - **Two input dialects**: a small DOT format for hand-written or
   tool-generated dataflow graphs, and CGRA-ME mapped netlists (with their
@@ -23,7 +24,7 @@ well it performs — in a second, not after an RTL simulation.
   shared or separate memory regions, fixed-latency SRAM or real DRAM timing
   through [Ramulator2](https://github.com/CMU-SAFARI/ramulator2) (DDR4/5,
   LPDDR5, GDDR6, HBM2/3 configs included).
-- **Insight, not just a cycle count**: per-node statistics, functional-unit
+- **Real stats, not just a cycle count**: per-node statistics, functional-unit
   utilization, buffer occupancy, fork imbalance, reconvergent-path analysis,
   CSV/VCD traces, and heatmap/mapping visualizations.
 - **Plain C++17, no required dependencies.** Ramulator2 is optional.
@@ -302,9 +303,9 @@ innermost) modeled on a CGRA load/store tile:
 addr = (IterX*LdX + IterY*LdY + IterZ*LdZ) * 4 + base
 ```
 
-`dim` is an axis's trip count, `inc` its index step, `ld` its address
-multiplier, `start` its first index; omitted axes contribute nothing. A
-port issues `dimx*dimy*dimz` accesses. Loads allow `max_outstanding`
+`dim` is an dimension's trip count, `inc` its index step, `ld` its address
+multiplier (leading dimension), `start` its first index; omitted dimension contribute nothing.
+A port issues `dimx*dimy*dimz` accesses. Loads allow `max_outstanding`
 requests in flight (default 8) and take `latency` cycles each on a fixed
 region (default 2). Stores are posted.
 
@@ -530,7 +531,8 @@ Ramulator2 tests.
   inputs (one random stream is drawn across the inputs in each loader's own
   order). To compare the two, generate inputs once and reuse the files, as
   shown above.
-- `fsin`/`fcos`/`ftan` and the integer ops have placeholder latencies.
+- `fsin`/`fcos`/`ftan` and the integer ops have placeholder latencies as the 
+  real elastic_RIKEN architecture does not have such operators.
 - A load/store port performs one static address sweep per run; ports that
   would be re-triggered per block need one node per block.
 - Out-of-order DRAM completions are always returned to a port in issue
