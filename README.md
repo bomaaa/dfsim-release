@@ -32,7 +32,7 @@ well it performs, in a second, not after an RTL simulation.
 ## Quick start
 
 ```sh
-git clone <this repository> dfsim && cd dfsim
+git clone git@github.com:bomaaa/dfsim-release.git dfsim && cd dfsim
 make                     # builds ./dfsim
 make test                # optional: runs the regression suite
 
