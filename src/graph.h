@@ -94,6 +94,18 @@ class Graph {
   // instead (memory_region.h) -- nodes themselves never own timing-model
   // memory either way, only ever hold a raw, non-owning pointer.
   std::vector<std::unique_ptr<IMemoryTimingModel>> private_timing_models;
+  // Name -> `cache` directive's timing model (region_timing.h), created
+  // with its region; mem= nodes naming cache= use it instead of the
+  // region's own model.
+  struct MemCache {
+    std::string region;
+    std::unique_ptr<IMemoryTimingModel> model;
+  };
+  std::unordered_map<std::string, MemCache> mem_caches;
+  // Program mode: the persistent memory system (io_config.system) whose
+  // regions and caches this graph uses instead of mem_regions/mem_caches,
+  // which then stay empty. Never owned here.
+  MemorySystem* memory_system = nullptr;
 
  private:
   Graph() = default;

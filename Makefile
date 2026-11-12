@@ -13,10 +13,10 @@ PYTHON ?= python3
 # the stub, zero Ramulator2 dependency. `make WITH_RAMULATOR=1`: the real
 # implementation, linked against thirdparty/ramulator2/libramulator.so
 # (build it first with `make ramulator`). See src/ramulator_timing_model.h.
-SRCS := $(filter-out $(SRC_DIR)/ramulator_timing_model.cpp,$(wildcard $(SRC_DIR)/*.cpp))
+SRCS := $(filter-out $(SRC_DIR)/ramulator_timing_model.cpp $(SRC_DIR)/ramulator_power_plugin.cpp,$(wildcard $(SRC_DIR)/*.cpp))
 ifeq ($(WITH_RAMULATOR),1)
 SRCS := $(filter-out $(SRC_DIR)/ramulator_timing_model_stub.cpp,$(SRCS)) \
-        $(SRC_DIR)/ramulator_timing_model.cpp
+        $(SRC_DIR)/ramulator_timing_model.cpp $(SRC_DIR)/ramulator_power_plugin.cpp
 CXXFLAGS += -DWITH_RAMULATOR -I$(RAMULATOR_DIR)/src
 LDFLAGS += -L$(RAMULATOR_DIR) -lramulator -Wl,-rpath,$(abspath $(RAMULATOR_DIR))
 endif

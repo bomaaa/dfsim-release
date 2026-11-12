@@ -1,0 +1,3 @@
+region R0 timing=ramulator config=configs/ramulator_ddr4.yaml clock_ns=1.0
+cache c0 region=R0 link_latency=0
+ld0 mem=load dimx=4 base=0x1000 cache=c0

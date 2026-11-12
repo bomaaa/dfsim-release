@@ -1,0 +1,15 @@
+// Test 25 (cache directives): two mem_load nodes, each behind its own
+// cache, and a mem_store on the region's own port, all sharing one
+// Ramulator2 region through its link arbiter (see io_config_*.txt).
+digraph test25 {
+  ld0 [opcode=mem_load];
+  ld1 [opcode=mem_load];
+  src0 [opcode=input, file="tests/25_mem_caches/in0.hex"];
+  st0 [opcode=mem_store];
+  snk0 [opcode=output, file="tmp/25_out0.hex", expect_count=32];
+  snk1 [opcode=output, file="tmp/25_out1.hex", expect_count=32];
+
+  ld0 -> snk0;
+  ld1 -> snk1;
+  src0 -> st0;
+}

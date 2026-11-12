@@ -47,6 +47,8 @@
 #include "fu_config.h"
 #include "hex_file.h"
 #include "ramulator_timing_model.h"
+#include "memory_system.h"
+#include "region_timing.h"
 #include "topology.h"
 
 namespace {
@@ -154,13 +156,15 @@ namespace {
 // name/shape (both files already duplicate small helpers like to_lower
 // rather than share a cross-TU utility for something this small).
 MemoryRegion* get_or_create_region(Graph& g, const std::string& name, const IoConfig& io_config) {
+  if (g.memory_system) return g.memory_system->region(name);  // program mode
   auto& up = g.mem_regions[name];
   if (!up) {
     up = std::make_unique<MemoryRegion>(name);
     auto it = io_config.regions.find(name);
-    if (it != io_config.regions.end() && it->second.timing == RegionConfig::Timing::Ramulator) {
-      up->set_shared_timing(make_ramulator_timing_model(
-          {name, it->second.ramulator_config_path, it->second.clock_ns}));
+    if (it != io_config.regions.end()) {
+      RegionTiming t = make_region_timing(name, it->second, io_config);
+      up->set_shared_timing(std::move(t.region));
+      for (auto& [cache, model] : t.caches) g.mem_caches[cache] = {name, std::move(model)};
     }
   }
   return up.get();
@@ -169,12 +173,22 @@ MemoryRegion* get_or_create_region(Graph& g, const std::string& name, const IoCo
 // Mirrors graph.cpp's own helper of the same name/shape -- see there for
 // the full rationale.
 IMemoryTimingModel* resolve_timing_model(Graph& g, const MemNodeConfig& mc, MemoryRegion* region) {
+  if (!mc.cache.empty()) {
+    // load_io_config already checked the cache exists, serves this node's
+    // region and that the region has timing=ramulator, and the region was
+    // created (with its caches) just before this call.
+    if (mc.latency_explicit) {
+      throw LoadError("cache '" + mc.cache + "' is in front of a timing=ramulator region; latency= is not "
+                      "allowed on a mem= node using it");
+    }
+    return g.memory_system ? g.memory_system->cache(mc.cache) : g.mem_caches.at(mc.cache).model.get();
+  }
   if (IMemoryTimingModel* shared = region->shared_timing()) {
     if (mc.latency_explicit) {
       throw LoadError("region '" + mc.region +
-                       "' has timing=ramulator; latency= is not allowed on a mem= node "
-                       "referencing it (DRAM timing determines completion, not a per-node "
-                       "fixed delay)");
+                       "' has a shared timing model (timing=ramulator or spm); latency= is not "
+                       "allowed on a mem= node referencing it (the region's timing determines "
+                       "completion, not a per-node fixed delay)");
     }
     return shared;
   }
@@ -195,6 +209,7 @@ Graph Graph::load_from_mapped_dot(const std::string& mapped_path, const std::str
   auto orig = load_orig_dfg_info(orig_dfg_path);
   DotGraph dg = parse_dot_file(mapped_path);
   Graph g;
+  g.memory_system = io_config.system;
 
   size_t n = dg.node_decls.size();
   std::unordered_map<std::string, size_t> name_to_idx;
@@ -367,7 +382,7 @@ Graph Graph::load_from_mapped_dot(const std::string& mapped_path, const std::str
             g.mem_loads.push_back(mp.get());
             node = std::move(mp);
           } else {
-            auto mp = std::make_unique<MemStoreNode>(nd.name, ag, region, timing_model, rate);
+            auto mp = std::make_unique<MemStoreNode>(nd.name, ag, region, timing_model, rate, mc.accumulate);
             raw[i] = mp.get();
             g.mem_stores.push_back(mp.get());
             node = std::move(mp);

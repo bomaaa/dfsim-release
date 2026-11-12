@@ -1,0 +1,1 @@
+run r0 graph=tests/26_program/graph.dot io=tests/26_program/bad_io.txt

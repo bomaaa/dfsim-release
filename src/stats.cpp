@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "alu_node.h"
+#include "memory_region.h"
 #include "alu_ops.h"
 #include "buffer_node.h"
 #include "const_node.h"
@@ -419,6 +420,27 @@ void StatsCollector::print_summary(std::ostream& out, Graph& g, uint64_t total_c
     if (worst_stat) {
       out << "Likely bottleneck: " << worst_name << " (" << std::fixed << std::setprecision(1)
           << worst_pct << "% \"" << worst_stat << "\")\n";
+    }
+  }
+
+  // --- Memory regions with a shared timing model ----------------------------
+  {
+    std::map<std::string, const IMemoryTimingModel*> shared;  // sorted for stable output
+    for (auto& [name, region] : g.mem_regions)
+      if (region->shared_timing()) shared.emplace(name, region->shared_timing());
+    for (auto& [name, model] : shared) {
+      std::ostringstream line;
+      model->describe(line);
+      if (!line.str().empty()) out << "Memory region " << name << ": " << line.str() << "\n";
+    }
+  }
+  {
+    std::map<std::string, const Graph::MemCache*> caches;  // sorted for stable output
+    for (auto& [name, cache] : g.mem_caches) caches.emplace(name, &cache);
+    for (auto& [name, cache] : caches) {
+      std::ostringstream line;
+      cache->model->describe(line);
+      out << "Memory cache " << name << " (region " << cache->region << "): " << line.str() << "\n";
     }
   }
 }

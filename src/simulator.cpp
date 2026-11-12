@@ -5,10 +5,8 @@
 
 #include "trace.h"
 
-SimStats Simulator::run(Graph& g, uint64_t max_cycles, const std::vector<TraceObserver*>& observers,
-                         bool verbose) {
-  uint64_t cycle = 0;
-  for (;;) {
+bool Simulator::step(Graph& g, uint64_t cycle, const std::vector<TraceObserver*>& observers) {
+  {
     for (auto& np : g.nodes) np->begin_cycle(cycle);
 
     // Phase A: valid forward propagation, single pass in precomputed order.
@@ -39,19 +37,23 @@ SimStats Simulator::run(Graph& g, uint64_t max_cycles, const std::vector<TraceOb
 
     // Phase C: commit, using the now-fully-settled fired_in/fired_out.
     for (auto& np : g.nodes) np->commit(cycle);
+  }
+  for (auto& np : g.nodes) {
+    if (!np->exhausted()) return false;
+  }
+  for (auto& np : g.nodes) {
+    if (np->has_token()) return false;
+  }
+  return true;
+}
 
+SimStats Simulator::run(Graph& g, uint64_t max_cycles, const std::vector<TraceObserver*>& observers,
+                         bool verbose) {
+  uint64_t cycle = 0;
+  for (;;) {
+    const bool drained = step(g, cycle, observers);
     cycle++;
-
-    bool all_sources_exhausted = true;
-    for (auto& np : g.nodes) {
-      if (!np->exhausted()) { all_sources_exhausted = false; break; }
-    }
-    bool no_tokens = true;
-    for (auto& np : g.nodes) {
-      if (np->has_token()) { no_tokens = false; break; }
-    }
-
-    if (all_sources_exhausted && no_tokens) {
+    if (drained) {
       if (verbose) std::cerr << "drained after " << cycle << " cycles\n";
       return {RunResult::Drained, cycle};
     }

@@ -2,9 +2,13 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #include "addr_gen.h"
 #include "intermittent_gate.h"
+#include "line_timing_model.h"
+#include "link_arbiter.h"
+#include "spm_timing_model.h"
 
 // --io-config (both DOT dialects, unlike --fu-config's --mapped-only
 // restriction -- see fu_config.h for the sibling side-config-file
@@ -27,6 +31,8 @@
 //                              [dimy=] [incy=] [ldy=] [starty=]
 //                              [dimz=] [incz=] [ldz=] [startz=]
 //                              base=<hex 0x... or decimal> [region=<name>]
+//                              [cache=<name>]
+//                              [accumulate=f32]          # store only
 //                              [max_outstanding=<u32>]   # load only
 //                              [latency=<u32>]           # load only, see
 //                                                         # below if region
@@ -35,6 +41,30 @@
 //                                                         # region
 //   region <name> timing=fixed
 //   region <name> timing=ramulator config=<path/to/exported.yaml> clock_ns=<float>
+//                 [line_bytes=<4..256, power of two> [line_buffer=<lines>]
+//                  [line_misses=<lines>] [prefetch=<lines>] [write_lines=<lines>]
+//                  [write_idle=<cycles>]]   # see line_timing_model.h
+//   region <name> timing=spm [banks=<n, default 16>] [latency=<cycles, default 1>]
+//                 # a banked scratchpad, see spm_timing_model.h
+//   cache <name> region=<name> [line_bytes=... and companions, as on region]
+//                [link_latency=<cycles, >=1>] [link_rate=<requests/cycle, 0=unlimited>]
+//                [link_queue=<requests>]       # see link_arbiter.h
+//
+// `cache` (also a reserved first token): a coalescer of its own between
+// the mem= nodes that name it (cache=<name>) and its region's backend,
+// reached over a link (latency 1, rate 1, queue 16 by default). Several
+// caches of one region share its backend through a round-robin arbiter;
+// a node of that region without cache= gets the region's own port
+// (latency 1, unlimited rate) behind the region's own line_bytes=, if
+// any. A region with no cache keeps its backend directly, unchanged. The
+// region named must have timing=ramulator. A node with cache= may omit
+// region= (it is the cache's region); naming a different one is a
+// LoadError, as is naming an undeclared cache.
+//
+// accumulate=f32 (mem=store only) makes every store an accumulating one:
+// memory[addr] += value as IEEE f32 (an accumulator SRAM in a timing=spm
+// region; a read-modify-write of the line through a cache or region
+// coalescer in front of DRAM).
 //
 // `region` is keyed by its own literal first token (not a node name) --
 // reserved; a DOT node named exactly "region" would collide with this
@@ -76,6 +106,9 @@ struct MemNodeConfig {
   DimCfg x, y, z;
   uint32_t base = 0;
   std::string region = "default";
+  bool region_explicit = false;  // region= was given (else a cache= may supply it)
+  std::string cache;             // empty: the region's own port (or backend)
+  bool accumulate = false;       // store only: memory[addr] += value (f32)
   uint32_t max_outstanding = 8;  // load only
   uint32_t latency = 2;          // load only, ignored (and must not be set)
                                   // once `region` has timing=ramulator
@@ -91,14 +124,34 @@ struct IoNodeConfig {
 };
 
 struct RegionConfig {
-  enum class Timing { Fixed, Ramulator } timing = Timing::Fixed;
+  enum class Timing { Fixed, Ramulator, Spm } timing = Timing::Fixed;
+  SpmConfig spm;                      // timing=spm only
   std::string ramulator_config_path;  // timing=ramulator only
   double clock_ns = 0.0;              // timing=ramulator only
+  // timing=ramulator only: line-granular coalescing in front of the
+  // channel (line_bytes= and its companion keys); absent means today's
+  // one backend request per 4-byte access.
+  std::optional<LineTimingConfig> lines;
 };
 
+struct CacheConfig {
+  std::string region;
+  std::optional<LineTimingConfig> lines;  // absent: no coalescing, word requests over the link
+  LinkConfig link;
+};
+
+struct MemorySystem;  // memory_system.h
+
 struct IoConfig {
+  // Program mode (program.h): regions and caches that outlive any one
+  // graph. When set, every region and cache a mem= node names must be
+  // declared there, not in this file; the graph uses them instead of
+  // creating its own.
+  MemorySystem* system = nullptr;
   std::unordered_map<std::string, IoNodeConfig> nodes;
   std::unordered_map<std::string, RegionConfig> regions;
+  std::unordered_map<std::string, CacheConfig> caches;
+  std::vector<std::string> cache_order;  // declaration order, which fixes arbitration order
 };
 
 // Throws LoadError on a missing file, a malformed line, a duplicate rate=
@@ -110,4 +163,8 @@ struct IoConfig {
 // config= YAML itself is NOT checked here -- only at Graph-build time,
 // once a mem= node actually references the region; see
 // src/ramulator_timing_model.h.)
-IoConfig load_io_config(const std::string& path, uint64_t global_seed, bool have_global_seed);
+// `shared`, if given (program mode), supplies the region and cache
+// directives this file's mem= nodes may name; the file itself may then
+// declare none.
+IoConfig load_io_config(const std::string& path, uint64_t global_seed, bool have_global_seed,
+                        const IoConfig* shared = nullptr);

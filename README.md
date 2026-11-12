@@ -23,7 +23,12 @@ well it performs, in a second, not after an RTL simulation.
 - **Memory-mapped IO**: load/store tiles with a 3-level address generator,
   shared or separate memory regions, fixed-latency SRAM or real DRAM timing
   through [Ramulator2](https://github.com/CMU-SAFARI/ramulator2) (DDR4/5,
-  LPDDR5, GDDR6, HBM2/3 configs included).
+  LPDDR5, GDDR6, HBM2/3 configs included, single- and multi-channel).
+- **Memory-system modeling**: line-coalescing caches in front of DRAM,
+  shared through a link arbiter; banked scratchpads; accumulating stores;
+  and host programs that interleave DMA transfers with kernel launches.
+- **Energy estimates**: DRAM command counters from Ramulator2 and a Python
+  energy/EDP model (DRAM datasheet currents, CACTI for on-chip SRAM).
 - **Real stats, not just a cycle count**: per-node statistics, functional-unit
   utilization, buffer occupancy, fork imbalance, reconvergent-path analysis,
   CSV/VCD traces, and heatmap/mapping visualizations.
@@ -98,6 +103,7 @@ region with a clear error rather than silently falling back.
 ```
 dfsim --graph <graph.dot> [options...]
 dfsim --graph <mapped.dot> --mapped --orig-graph <graph.dot> [options...]
+dfsim --program <prog.txt> --system <system.txt> [options...]
 ```
 
 The first form simulates a graph in dfsim's own DOT dialect (see
@@ -105,6 +111,8 @@ The first form simulates a graph in dfsim's own DOT dialect (see
 simulates a CGRA-ME mapped netlist, using the original graph it was mapped
 from to resolve operations, constants and IO direction (see
 [Simulating CGRA-ME mapped netlists](#simulating-cgra-me-mapped-netlists)).
+The third runs a host program of DMA transfers and kernel launches (see
+[Host programs](#host-programs-dma-and-kernel-launches)).
 
 | Flag | Applies to | Meaning |
 |---|---|---|
@@ -123,6 +131,9 @@ from to resolve operations, constants and IO direction (see
 | `--io-config <path>` | both | Intermittent data rates and memory-mapped IO (see [Memory-mapped IO](#memory-mapped-io-and-data-rates)). |
 | `--mem-init region=path` | both, repeatable | Pre-load a memory region from a sparse `addr:data` file. |
 | `--mem-dump region=path` | both, repeatable | Write a region's final contents after the run (also on a timeout). |
+| `--program <path>` | — | Run a host program instead of one graph; needs `--system`. |
+| `--system <path>` | `--program` | The memory system (`region`/`cache` lines) shared by every launch. |
+| `--program-out <out.csv>` | `--program` | Write each command's ready/start/end cycle. |
 | `--verbose` | both | Print a "drained after N cycles" line. |
 | `--quiet` | both | Suppress the `expect_count` warning and the `--random-inputs` notice. |
 | `--help`, `-h` | — | Print usage. |
@@ -281,8 +292,12 @@ directive per line, keyed by node name (in the mapped dialect: the
 <node> rate=elastic | rate=random p=<0..1> [seed=<n>] | rate=duty active=<n> period=<n>
 <node> mem=load|store [dimx= incx= ldx= startx=] [dimy= ...] [dimz= ...]
                       base=<addr> [region=<name>] [max_outstanding=<n>] [latency=<n>]
+                      [cache=<name>] [accumulate=f32]
 region <name> timing=fixed
 region <name> timing=ramulator config=<exported.yaml> clock_ns=<CGRA clock period in ns>
+       [line_bytes=<4..256> [line_buffer=] [line_misses=] [prefetch=] [write_lines=] [write_idle=]]
+region <name> timing=spm [banks=<n, default 16>] [latency=<cycles, default 1>]
+cache <name> region=<name> [line_bytes=... as above] [link_latency=<n>] [link_rate=<n>] [link_queue=<n>]
 ```
 
 ### Data rates
@@ -341,7 +356,7 @@ converts exactly between the two. Every region is an independent channel,
 so grouping ports into regions models how load/store tiles share memory
 channels.
 
-Ready-made single-channel configs (FRFCFS scheduler, open-row policy):
+Ready-made configs (FRFCFS scheduler, open-row policy, one channel):
 
 | config | memory |
 |---|---|
@@ -352,11 +367,140 @@ Ready-made single-channel configs (FRFCFS scheduler, open-row policy):
 | `configs/ramulator_hbm2.yaml` | HBM2-2000 |
 | `configs/ramulator_hbm3.yaml` | HBM3-6400 |
 
+Variants: `ramulator_<std>_mop4clxor.yaml` use Ramulator2's MOP4CLXOR
+address mapping (consecutive lines spread over bank groups, XOR bank
+hashing) instead of RoBaRaCoCh, and `ramulator_ddr4_ch{2,4,8,16}.yaml`,
+`ramulator_gddr6_mop4clxor_ch{2,4,8,16}.yaml` and
+`ramulator_hbm3_mop4clxor_ch{2,4,8,16}.yaml` interleave lines over several
+channels of one region. `scripts/cgraexp` can also derive an N-channel
+config from any single-channel one.
+
 Each `.yaml` is exported from the `.py` beside it; edit the `.py` and run
 `make ramulator-configs` to regenerate them (needs `make ramulator` first).
 On a Ramulator2 region `latency=` is not allowed — the DRAM decides — but
 `max_outstanding=` still applies. `--stats` reports `backend_stall` when a
 port is blocked by a full DRAM queue.
+
+### Line coalescing and caches
+
+By default every 4-byte access is its own DRAM transaction. `line_bytes=`
+on a `timing=ramulator` region puts a coalescer in front of it
+(`src/line_timing_model.h`), shared by the region's ports:
+
+- one DRAM request per line; reads to a line already in flight are merged;
+- recently completed lines are kept in an LRU buffer (`line_buffer=`,
+  default 8 lines) and serve reads one cycle later;
+- at most `line_misses=` lines are in flight (default 32);
+- `prefetch=` also requests that many following lines on a miss or first
+  touch of a line (default 0);
+- writes are combined per line in `write_lines=` open lines (default 8); a
+  line is written back when full, evicted, or idle for `write_idle=`
+  cycles (default 64).
+
+Set `line_bytes=` to the standard's transaction size: 64 for DDR4/DDR5, 32
+for LPDDR5, GDDR6, HBM2 and HBM3. The coalescer models timing only; stored
+data reaches the region immediately.
+
+A **cache** (`cache <name> region=<r> ...`, selected with `cache=<name>` on
+a `mem=` line) is a coalescer of its own, with the same keys, for just the
+ports that name it. A port with `cache=` may omit `region=`. Several
+caches of one region share its DRAM through a round-robin arbiter
+(`src/link_arbiter.h`). Each cache reaches the arbiter over a link with:
+
+- `link_latency=`: one-way latency in cycles (default 1, minimum 1); read
+  data returns with the same latency;
+- `link_rate=`: requests forwarded per cycle (default 1, 0 = unlimited);
+- `link_queue=`: queue depth (default 16); a full queue refuses requests.
+
+Ports of the region without `cache=` use the region's own coalescer, if
+any, with a 1-cycle link. Caches of one region share all of its
+(interleaved) channels; a cache alone in its region has private channels.
+The link is a fixed-latency stand-in for a real interconnect.
+
+`--stats` prints one `Memory region` line per region with its DRAM
+traffic, and one `Memory cache <name> (region <r>)` line per cache: reads,
+line reads, merges, buffer hits, prefetches, line writes, and the link's
+traffic, refusals and queueing delay.
+
+### Scratchpads and accumulating stores
+
+`region <name> timing=spm banks=<n> latency=<n>` is an on-chip scratchpad
+(`src/spm_timing_model.h`). Words are interleaved over single-ported banks
+(bank = word address mod `banks`); each bank serves one read or write per
+cycle and refuses a second. Reads complete after `latency` cycles; writes
+are posted. All ports and DMA engines using the region compete for its
+banks.
+
+`accumulate=f32` on a `mem=store` line adds each stored value to the word
+already in memory (IEEE float32). Into a scratchpad this is one bank access,
+like an accumulator SRAM. Through a coalescer in front of DRAM the line is
+also read, so a line of accumulates costs one line read plus one line write.
+
+### Host programs: DMA and kernel launches
+
+`dfsim --program prog.txt --system system.txt` runs a host program
+(`src/program.h`) of DMA transfers and kernel launches against one memory
+system that persists across launches. `system.txt` holds the `region` and
+`cache` lines; each launch's io file then holds only `mem=` lines.
+
+```
+dma_engine <name> [chunk=<bytes, default 64>] [lines=<chunks in flight, default 16>] [rate=<chunks/cycle>]
+dma <id> engine=<name> src=<region>:<addr> dst=<region>:<addr> bytes=<row bytes>
+         [rows=<n>] [src_pitch=<bytes>] [dst_pitch=<bytes>] [after=<id>,...]
+run <id> graph=<dot> [orig=<raw dfg>] io=<io config> [setup=<cycles>] [after=<id>,...]
+```
+
+- **Kernels** run one at a time, in program order (`orig=` loads `graph` as
+  a mapped netlist). A run's `setup=` cycles (reconfiguration) start as
+  soon as the previous kernel drains, so they overlap waiting for data. The
+  kernel itself starts once setup is done and every command in `after=`
+  has completed.
+- **DMA engines** each process their transfers in order; different engines
+  run in parallel. A transfer copies `rows` rows of `bytes` bytes (2D
+  strided with the pitches), cut into `chunk`-byte pieces. Costs depend
+  on the region: one request per chunk to a Ramulator2 region (bypassing
+  its caches), one per word to a scratchpad, nothing to a fixed region.
+- `after=` may only name earlier commands.
+
+`--mem-init`/`--mem-dump` and `--stats` apply to the system's regions, and
+`--program-out` writes one CSV row per command (`id,kind,ready,start,end,bytes`).
+`tests/26_program/` is a small complete example: DMA into a scratchpad, two
+accumulating launches, DMA back out.
+
+### Energy and EDP
+
+Energy is computed after a run from the counters it prints; it never
+changes timing. In a `WITH_RAMULATOR=1` build, every Ramulator2 controller
+gets a `DfsimPower` plugin (`src/ramulator_power_plugin.cpp`; Ramulator2
+itself is unmodified). It counts activations, precharged banks, read and
+write bursts, refreshes, and each rank's (HBM: pseudo channel's) active and
+idle cycles. `--stats` appends these to the region's line as
+`dram power (<std>): ... act= pre= rd= wr= ref.<cmd>= active= idle=`.
+
+`scripts/cgraexp/energy.py` turns a run's statistics into an energy
+breakdown (pJ) and an energy-delay product (pJ × ns):
+
+```python
+from cgraexp.energy import EnergyModel
+model = EnergyModel(cacti='/path/to/cacti')   # a CACTI 7 binary
+e = model.run_energy('work/<run>')            # a Runner/ProgramRunner run directory
+print(e['dram_pj'], e['sram_pj'], e['edp_pj_ns'])
+```
+
+- **DDR4**: DRAMPower's equations on per-device datasheet currents (Micron
+  4Gb DDR4-2400 x8), times the devices per rank. I/O and termination
+  energy is a parameter (`dram_io_pj_bit`), not counted by default.
+- **HBM2/HBM3**: energy per activation and per bit from O'Connor et al.,
+  *Fine-Grained DRAM* (MICRO 2017), HBM2 figures. No background or refresh
+  energy.
+- **On-chip SRAM**: [CACTI 7](https://github.com/HewlettPackard/cacti) at
+  22 nm by default. A coalescer's line buffer, miss table and
+  write-combining entries are modeled as fully associative arrays, and a
+  scratchpad as banked RAM (its capacity given per run). `device=` selects
+  CACTI's transistor types: `'mixed'` (default), `'hp'` or `'lstp'`. CACTI
+  runs once per geometry and the result is cached.
+- Link (`link_pj_bit`) and PE (`pe_op_pj`) energy are parameters, not
+  counted by default.
 
 ## Tracing and statistics
 
@@ -412,6 +556,7 @@ Standalone helpers in `scripts/` (Python 3; Graphviz for rendering):
 | `strip_output_operand_tags.py` | Prepare a DFG for CGRA-ME's ClusteredMapper (see [Mapping tips](#mapping-tips-for-cgra-me)). |
 | `gen_fixed_ports.py` | Write a cgrame `--fixed-ports` file pinning IO to array edges by policy. |
 | `mem_sweep.py` | Simulate a mapped kernel with every IO pin as a load/store tile, across memory models and port-to-channel groupings, checking every run bit-exactly against a raw-graph reference run. |
+| `cgraexp/` | Python harness for memory-system sweeps over mapped kernels: describe runs (workload, memory, region grouping, data layout, coalescer or cache budget, link), run them cached and checked bit-exactly, get one CSV row per run. `cgraexp.program` builds and runs host programs; `cgraexp.energy` adds energy and EDP. See the module docstrings. |
 | `kernel_collection.mk` | Batch Makefile: simulate every `<kernel>/kernel_dfg.dot` in a folder, optionally map each with cgrame and simulate the result (`make -f <dfsim>/scripts/kernel_collection.mk mapped`). |
 
 ```sh
@@ -521,8 +666,10 @@ deadlocks, FMA, real DFGs checked against an independent Python reference
 interpreter, mapped netlists (with and without `--keep-wires`), memory
 ports in both dialects, intermittent rates, traces and statistics. Every
 check is an exit code, a byte-exact output comparison, or an assertion on
-reported counters. `make WITH_RAMULATOR=1 test-ramulator` adds the
-Ramulator2 tests.
+reported counters. It also covers the coalescer, the link arbiter, the
+scratchpad and program mode. `make WITH_RAMULATOR=1 test-ramulator` adds
+the Ramulator2 tests, including caches sharing a region and the power
+counters.
 
 ## Known limitations
 
@@ -539,6 +686,11 @@ Ramulator2 tests.
   order. Same-cycle access to one address by a load and a store resolves in
   node declaration order.
 - Mapped `reg` nodes are always depth 1.
+- The cache-to-DRAM link is a fixed latency and rate, not a network model.
+  Coalescers and DMA model timing only; data moves functionally.
+- Energy: no DDR4 I/O, link or PE energy by default; HBM figures are HBM2's
+  and have no background or refresh energy; the DDR4 currents are for a 4Gb
+  device.
 
 ## Contributing
 

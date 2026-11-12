@@ -1,11 +1,37 @@
 #include "mem_store_node.h"
 
+#include <cstring>
+
 #include "memory_region.h"
 #include "stats.h"
 
 MemStoreNode::MemStoreNode(std::string name, AddressGenerator ag, MemoryRegion* region,
-                            IMemoryTimingModel* timing_model, RateConfig rate)
-    : Node(std::move(name)), ag_(ag), region_(region), timing_model_(timing_model), gate_(rate) {}
+                            IMemoryTimingModel* timing_model, RateConfig rate, bool accumulate)
+    : Node(std::move(name)),
+      ag_(ag),
+      region_(region),
+      timing_model_(timing_model),
+      gate_(rate),
+      accumulate_(accumulate) {}
+
+bool MemStoreNode::try_issue(uint32_t addr) {
+  return accumulate_ ? timing_model_->try_issue_accumulate(addr) : timing_model_->try_issue_write(addr);
+}
+
+void MemStoreNode::apply(uint32_t addr, uint32_t data) {
+  if (!accumulate_) {
+    region_->write32(addr, data);
+    return;
+  }
+  float old_f, add_f;
+  const uint32_t old = region_->read32(addr);
+  std::memcpy(&old_f, &old, 4);
+  std::memcpy(&add_f, &data, 4);
+  const float sum = old_f + add_f;
+  uint32_t bits;
+  std::memcpy(&bits, &sum, 4);
+  region_->write32(addr, bits);
+}
 
 bool MemStoreNode::propagate_ready() {
   bool old = in_->ready;
@@ -26,8 +52,8 @@ void MemStoreNode::commit(uint64_t cycle) {
   // false this same cycle -- these two blocks never both need backend
   // room in the same commit() call.
   if (pending_.has_value()) {
-    if (timing_model_->try_issue_write(pending_->addr)) {
-      region_->write32(pending_->addr, pending_->data);
+    if (try_issue(pending_->addr)) {
+      apply(pending_->addr, pending_->data);
       pending_.reset();
     } else {
       last_issue_rejected_ = true;
@@ -40,8 +66,8 @@ void MemStoreNode::commit(uint64_t cycle) {
     uint32_t data = in_->data;
     ag_.advance();
     received_++;
-    if (timing_model_->try_issue_write(addr)) {
-      region_->write32(addr, data);
+    if (try_issue(addr)) {
+      apply(addr, data);
     } else {
       pending_ = PendingWrite{addr, data};
       last_issue_rejected_ = true;

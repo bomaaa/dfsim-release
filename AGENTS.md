@@ -76,8 +76,22 @@ tests/
   ramulator_timing_model_test.cpp  RamulatorTimingModel unit test (real
                        backend round trip + backpressure), run only by
                        run_ramulator_tests.sh
+  ramulator_power_test.cpp  DfsimPower Ramulator2 plugin unit test
+                       (src/ramulator_power_plugin.cpp: DRAM command counts
+                       and active/idle cycles for energy estimates), run only
+                       by run_ramulator_tests.sh
   24_mem_ramulator_timing/  end-to-end fixture asserting row-conflicting
                        addresses take strictly more cycles than row hits
+  25_mem_caches/       two coalescing caches sharing one region through the
+                       link arbiter (near vs. far link), run only by
+                       run_ramulator_tests.sh
+  26_program/          program mode (--system/--program): DMA into a
+                       scratchpad, two accumulating launches, DMA out; run
+                       by run_tests.sh
+  line_timing_model_test.cpp, link_arbiter_test.cpp, spm_timing_model_test.cpp
+                       unit tests of the coalescing cache, the cache-to-
+                       region link arbiter and the scratchpad timing model,
+                       built and run by run_tests.sh
 scripts/              standalone Python/Make utilities around dfsim and
                        CGRA-ME (see README.md's "Tools" table)
 configs/              --fu-config files for specific PE variants, and

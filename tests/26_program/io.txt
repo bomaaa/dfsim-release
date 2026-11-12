@@ -1,0 +1,2 @@
+ld0 mem=load dimx=8 incx=1 ldx=1 startx=0 base=0x0 region=S max_outstanding=4
+st0 mem=store dimx=8 incx=1 ldx=1 startx=0 base=0x100 region=S accumulate=f32

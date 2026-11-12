@@ -36,8 +36,10 @@ class StatsRecorder;
 // cycles when a real backend actually backpressures.
 class MemStoreNode : public Node {
  public:
+  // accumulate: every store is MemoryRegion[addr] += data as f32 (an
+  // accumulating store, timed by IMemoryTimingModel::try_issue_accumulate).
   MemStoreNode(std::string name, AddressGenerator ag, MemoryRegion* region,
-               IMemoryTimingModel* timing_model, RateConfig rate = {});
+               IMemoryTimingModel* timing_model, RateConfig rate = {}, bool accumulate = false);
 
   void begin_cycle(uint64_t cycle) override { gate_.begin_cycle(cycle); }
   void propagate_valid() override {}
@@ -69,4 +71,8 @@ class MemStoreNode : public Node {
   // Stats-only, one-cycle-lagged -- same convention as MemLoadNode's own
   // last_issue_rejected_ (see mem_load_node.h).
   bool last_issue_rejected_ = false;
+  bool accumulate_ = false;
+
+  bool try_issue(uint32_t addr);           // write or accumulate, per accumulate_
+  void apply(uint32_t addr, uint32_t data);  // the functional store
 };

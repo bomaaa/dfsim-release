@@ -102,9 +102,36 @@ DimCfg parse_dim(const std::unordered_map<std::string, std::string>& kv, const s
   return d;
 }
 
+// line_bytes= and its companion keys (region timing=ramulator and cache
+// lines); absent line_bytes= means no line coalescing.
+std::optional<LineTimingConfig> parse_line_config(const std::unordered_map<std::string, std::string>& kv) {
+  if (!kv.count("line_bytes")) {
+    for (const char* key : {"line_buffer", "line_misses", "prefetch", "write_lines", "write_idle"}) {
+      if (kv.count(key)) throw std::runtime_error(std::string("'") + key + "' requires 'line_bytes='");
+    }
+    return std::nullopt;
+  }
+  LineTimingConfig lc;
+  lc.line_bytes = parse_u32(kv.at("line_bytes"), "'line_bytes'");
+  if (lc.line_bytes < 4 || lc.line_bytes > 256 || (lc.line_bytes & (lc.line_bytes - 1))) {
+    throw std::runtime_error("line_bytes must be a power of two from 4 to 256");
+  }
+  auto opt = [&](const char* key, uint32_t& into) {
+    if (kv.count(key)) into = parse_u32(kv.at(key), std::string("'") + key + "'");
+  };
+  opt("line_buffer", lc.buffer_lines);
+  opt("line_misses", lc.miss_lines);
+  opt("prefetch", lc.prefetch);
+  opt("write_lines", lc.write_lines);
+  opt("write_idle", lc.write_idle);
+  if (!lc.miss_lines || !lc.write_lines) throw std::runtime_error("line_misses and write_lines must be positive");
+  return lc;
+}
+
 }  // namespace
 
-IoConfig load_io_config(const std::string& path, uint64_t global_seed, bool have_global_seed) {
+IoConfig load_io_config(const std::string& path, uint64_t global_seed, bool have_global_seed,
+                        const IoConfig* shared) {
   std::ifstream in(path);
   if (!in) throw LoadError("--io-config: cannot open '" + path + "' for reading");
 
@@ -114,10 +141,16 @@ IoConfig load_io_config(const std::string& path, uint64_t global_seed, bool have
   static const std::unordered_set<std::string> kMemKeys = {
       "mem",    "dimx", "incx", "ldx", "startx", "dimy",    "incy",           "ldy",
       "starty", "dimz", "incz", "ldz", "startz", "base",    "region",
-      "max_outstanding", "latency",
+      "max_outstanding", "latency", "cache", "accumulate",
   };
   static const std::unordered_set<std::string> kRegionFixedKeys = {"timing"};
-  static const std::unordered_set<std::string> kRegionRamulatorKeys = {"timing", "config", "clock_ns"};
+  static const std::unordered_set<std::string> kRegionSpmKeys = {"timing", "banks", "latency"};
+  static const std::unordered_set<std::string> kRegionRamulatorKeys = {
+      "timing", "config", "clock_ns", "line_bytes", "line_buffer", "line_misses", "prefetch",
+      "write_lines", "write_idle"};
+  static const std::unordered_set<std::string> kCacheKeys = {
+      "region", "line_bytes", "line_buffer", "line_misses", "prefetch", "write_lines", "write_idle",
+      "link_latency", "link_rate", "link_queue"};
 
   IoConfig cfg;
   std::string raw_line;
@@ -157,11 +190,40 @@ IoConfig load_io_config(const std::string& path, uint64_t global_seed, bool have
             }
           }
           rc.clock_ns = parse_positive_double(kv.at("clock_ns"), "'clock_ns'");
+          rc.lines = parse_line_config(kv);
+        } else if (timing == "spm") {
+          check_known_keys(kv, kRegionSpmKeys, "region timing=spm");
+          rc.timing = RegionConfig::Timing::Spm;
+          if (kv.count("banks")) rc.spm.banks = parse_u32(kv.at("banks"), "'banks'");
+          if (kv.count("latency")) rc.spm.latency = parse_u32(kv.at("latency"), "'latency'");
+          if (rc.spm.banks < 1 || rc.spm.latency < 1) throw std::runtime_error("banks and latency must be >= 1");
         } else {
           throw std::runtime_error("unrecognized timing= value '" + timing +
-                                    "' (expected fixed/ramulator)");
+                                    "' (expected fixed/ramulator/spm)");
         }
         cfg.regions[region_name] = rc;
+        continue;
+      }
+
+      if (node_name == "cache") {
+        std::string cache_name;
+        if (!(iss >> cache_name)) throw std::runtime_error("'cache' directive missing a cache name");
+        if (cfg.caches.count(cache_name)) {
+          throw std::runtime_error("duplicate 'cache' directive for cache '" + cache_name + "'");
+        }
+        auto kv = parse_kv_tokens(iss);
+        check_known_keys(kv, kCacheKeys, "cache");
+        if (!kv.count("region")) throw std::runtime_error("'cache' directive requires 'region='");
+        CacheConfig cc;
+        cc.region = kv.at("region");
+        cc.lines = parse_line_config(kv);
+        if (kv.count("link_latency")) cc.link.latency = parse_u32(kv.at("link_latency"), "'link_latency'");
+        if (kv.count("link_rate")) cc.link.rate = parse_u32(kv.at("link_rate"), "'link_rate'");
+        if (kv.count("link_queue")) cc.link.queue = parse_u32(kv.at("link_queue"), "'link_queue'");
+        if (cc.link.latency < 1) throw std::runtime_error("'link_latency' must be >= 1 (arbitration takes a cycle)");
+        if (cc.link.queue < 1) throw std::runtime_error("'link_queue' must be >= 1");
+        cfg.caches[cache_name] = cc;
+        cfg.cache_order.push_back(cache_name);
         continue;
       }
 
@@ -223,7 +285,16 @@ IoConfig load_io_config(const std::string& path, uint64_t global_seed, bool have
         mc.y = parse_dim(kv, "y");
         mc.z = parse_dim(kv, "z");
         mc.base = kv.count("base") ? parse_u32(kv.at("base"), "'base'") : 0;
-        if (kv.count("region")) mc.region = kv.at("region");
+        if (kv.count("region")) {
+          mc.region = kv.at("region");
+          mc.region_explicit = true;
+        }
+        if (kv.count("cache")) mc.cache = kv.at("cache");
+        if (kv.count("accumulate")) {
+          if (mc.dir != MemNodeConfig::Dir::Store) throw std::runtime_error("accumulate= only applies to mem=store");
+          if (kv.at("accumulate") != "f32") throw std::runtime_error("accumulate= must be f32");
+          mc.accumulate = true;
+        }
 
         bool has_outstanding = kv.count("max_outstanding") != 0;
         bool has_latency = kv.count("latency") != 0;
@@ -245,6 +316,35 @@ IoConfig load_io_config(const std::string& path, uint64_t global_seed, bool have
       }
     } catch (const std::exception& e) {
       throw LoadError("--io-config '" + path + "': line " + std::to_string(lineno) + ": " + e.what());
+    }
+  }
+  // Caches are resolved once the whole file is read, so a cache may be
+  // declared after the region it names and after the nodes that use it.
+  for (auto& [name, cc] : cfg.caches) {
+    auto r = cfg.regions.find(cc.region);
+    if (r == cfg.regions.end() || r->second.timing != RegionConfig::Timing::Ramulator) {
+      throw LoadError("--io-config '" + path + "': cache '" + name + "' names region '" + cc.region +
+                      "', which has no 'region ... timing=ramulator' directive");
+    }
+  }
+  if (shared && (!cfg.regions.empty() || !cfg.caches.empty())) {
+    throw LoadError("--io-config '" + path + "': in program mode, region and cache directives belong in "
+                    "--system, not in a run's io file");
+  }
+  const IoConfig& decl = shared ? *shared : cfg;
+  for (auto& [node, nc] : cfg.nodes) {
+    if (!nc.mem || nc.mem->cache.empty()) continue;
+    MemNodeConfig& mc = *nc.mem;
+    auto c = decl.caches.find(mc.cache);
+    if (c == decl.caches.end()) {
+      throw LoadError("--io-config '" + path + "': node '" + node + "' names cache '" + mc.cache +
+                      "', which has no 'cache' directive");
+    }
+    if (!mc.region_explicit) {
+      mc.region = c->second.region;
+    } else if (mc.region != c->second.region) {
+      throw LoadError("--io-config '" + path + "': node '" + node + "' is in region '" + mc.region +
+                      "' but its cache '" + mc.cache + "' serves region '" + c->second.region + "'");
     }
   }
   return cfg;

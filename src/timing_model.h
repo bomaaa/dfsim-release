@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <deque>
 #include <functional>
+#include <ostream>
 
 // Abstraction boundary between a MemLoadNode/MemStoreNode's own per-tile
 // bookkeeping (max_outstanding_, the address-generation sequence) and WHEN
@@ -49,6 +50,15 @@ class IMemoryTimingModel {
   virtual void tick(uint64_t dfsim_cycle) = 0;
   virtual bool try_issue_read(uint32_t addr, std::function<void()> on_complete) = 0;
   virtual bool try_issue_write(uint32_t addr) = 0;
+  // An accumulating store (mem=store accumulate=f32): a read-modify-write
+  // of addr, posted like a write. By default one write access (an
+  // accumulator SRAM, or a backend that does the add itself); a model in
+  // front of plain DRAM overrides it to also read the line
+  // (LineTimingModel). The caller applies the add to MemoryRegion itself.
+  virtual bool try_issue_accumulate(uint32_t addr) { return try_issue_write(addr); }
+  // One-line summary of the traffic this model accepted, for --stats'
+  // memory-region section; a model with nothing to report prints nothing.
+  virtual void describe(std::ostream& /*out*/) const {}
 };
 
 // Default, always-compiled backend: the original fixed-latency,

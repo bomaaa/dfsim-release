@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <random>
@@ -9,6 +10,8 @@
 #include "graph.h"
 #include "io_config.h"
 #include "mem_image.h"
+#include "memory_system.h"
+#include "program.h"
 #include "random_input.h"
 #include "simulator.h"
 #include "stats.h"
@@ -29,7 +32,10 @@ void print_usage() {
          "             [--trace out.csv] [--vcd out.vcd] [--random-inputs N [--seed S]]\n"
          "             [--stats] [--stats-out out.csv]\n"
          "             [--io-config path] [--mem-init region=path]... [--mem-dump region=path]...\n"
-         "             [--verbose] [--quiet]\n";
+         "             [--verbose] [--quiet]\n"
+         "       dfsim --program <prog.txt> --system <system.txt> [--program-out timeline.csv]\n"
+         "             [--mem-init region=path]... [--mem-dump region=path]... [--max-cycles N]\n"
+         "             [--fifo-depth N] [--keep-wires] [--fu-config path] [--stats] [--quiet]\n";
 }
 
 // Splits "region=path" on the first '=' for --mem-init/--mem-dump. Exits
@@ -49,6 +55,7 @@ std::pair<std::string, std::string> split_region_path(const std::string& spec, c
 
 int main(int argc, char** argv) {
   std::string graph_path;
+  std::string program_path, system_path, program_out_path;
   uint64_t max_cycles = 10000000ULL;  // generous but finite default (§6.3)
   std::string trace_path;
   bool have_trace = false;
@@ -84,6 +91,12 @@ int main(int argc, char** argv) {
     };
     if (a == "--graph") {
       graph_path = next_arg("--graph");
+    } else if (a == "--program") {
+      program_path = next_arg("--program");
+    } else if (a == "--system") {
+      system_path = next_arg("--system");
+    } else if (a == "--program-out") {
+      program_out_path = next_arg("--program-out");
     } else if (a == "--max-cycles") {
       max_cycles = std::stoull(next_arg("--max-cycles"));
     } else if (a == "--trace") {
@@ -131,6 +144,45 @@ int main(int argc, char** argv) {
       std::cerr << "unknown argument: " << a << "\n";
       print_usage();
       return 1;
+    }
+  }
+
+  if (!program_path.empty() || !system_path.empty()) {
+    if (program_path.empty() || system_path.empty()) {
+      std::cerr << "error: --program and --system go together\n";
+      return 1;
+    }
+    if (!graph_path.empty() || have_io_config || mapped || have_random_inputs || have_trace || have_vcd ||
+        have_stats_out) {
+      std::cerr << "error: --program takes its graphs and io files from the program; --graph, --io-config,\n"
+                   "--mapped, --random-inputs, --trace, --vcd and --stats-out do not apply\n";
+      return 1;
+    }
+    try {
+      MemorySystem system(load_io_config(system_path, seed, have_seed));
+      for (auto& [region_name, path] : mem_init_specs) load_mem_image(path, *system.region(region_name));
+      ProgramOptions options;
+      options.max_cycles = max_cycles;
+      options.fifo_depth = fifo_depth;
+      options.keep_wires = keep_wires;
+      options.fu_config_path = fu_config_path;
+      ProgramResult result = run_program(program_path, system, options, std::cerr);
+      if (have_stats) system.describe(std::cout);
+      for (auto& [region_name, path] : mem_dump_specs) dump_mem_image(path, *system.region(region_name));
+      if (!program_out_path.empty()) {
+        std::ofstream out(program_out_path);
+        out << "id,kind,ready,start,end,bytes\n";
+        for (auto& c : result.commands)
+          out << c.id << "," << c.kind << "," << c.ready << "," << c.start << "," << c.end << "," << c.bytes << "\n";
+      }
+      std::cout << "program: " << result.commands.size() << " commands cycles=" << result.cycles << "\n";
+      return result.completed ? 0 : 2;
+    } catch (const LoadError& e) {
+      std::cerr << "load error: " << e.what() << "\n";
+      return 1;
+    } catch (const std::exception& e) {
+      std::cerr << "internal error: " << e.what() << "\n";
+      return 3;
     }
   }
 

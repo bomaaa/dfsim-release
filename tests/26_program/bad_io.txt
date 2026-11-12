@@ -1,0 +1,3 @@
+region S timing=spm
+ld0 mem=load dimx=8 base=0x0 region=S
+st0 mem=store dimx=8 base=0x100 region=S

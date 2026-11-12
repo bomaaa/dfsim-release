@@ -1,0 +1,8 @@
+# Test 25 (far): io_config_near.txt with a 60-cycle link to both caches.
+# region's own port; one DDR4 backend shared through the link arbiter.
+region R0 timing=ramulator config=configs/ramulator_ddr4.yaml clock_ns=1.0
+cache c0 region=R0 line_bytes=64 prefetch=2 link_latency=60
+cache c1 region=R0 line_bytes=64 link_latency=60 link_rate=1
+ld0 mem=load dimx=32 incx=1 ldx=1 startx=0 base=0x1000 cache=c0 max_outstanding=8
+ld1 mem=load dimx=32 incx=1 ldx=1 startx=0 base=0x2000 region=R0 cache=c1 max_outstanding=8
+st0 mem=store dimx=16 incx=1 ldx=1 startx=0 base=0x4000 region=R0

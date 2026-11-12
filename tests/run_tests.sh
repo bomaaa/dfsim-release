@@ -34,6 +34,33 @@ else
   FAIL=$((FAIL + 1)); echo "FAIL: MemLoadNode/MemStoreNode unit test"
 fi
 
+echo "=== LineTimingModel unit test ==="
+g++ -std=c++17 -Wall -Wextra -O0 -g -o tests/line_timing_model_test tests/line_timing_model_test.cpp \
+  build/default/line_timing_model.o
+if ./tests/line_timing_model_test; then
+  PASS=$((PASS + 1))
+else
+  FAIL=$((FAIL + 1)); echo "FAIL: LineTimingModel unit test"
+fi
+
+echo "=== LinkArbiter/LinkPort unit test ==="
+g++ -std=c++17 -Wall -Wextra -O0 -g -o tests/link_arbiter_test tests/link_arbiter_test.cpp \
+  build/default/link_arbiter.o
+if ./tests/link_arbiter_test; then
+  PASS=$((PASS + 1))
+else
+  FAIL=$((FAIL + 1)); echo "FAIL: LinkArbiter unit test"
+fi
+
+echo "=== SpmTimingModel / accumulating store unit test ==="
+g++ -std=c++17 -Wall -Wextra -O0 -g -o tests/spm_timing_model_test tests/spm_timing_model_test.cpp \
+  build/default/spm_timing_model.o build/default/line_timing_model.o
+if ./tests/spm_timing_model_test; then
+  PASS=$((PASS + 1))
+else
+  FAIL=$((FAIL + 1)); echo "FAIL: SpmTimingModel unit test"
+fi
+
 echo "=== Fork chain drain-timing regression ==="
 g++ -std=c++17 -Wall -Wextra -O0 -g -o tests/fork_chain_test tests/fork_chain_test.cpp \
   build/default/source_node.o build/default/sink_node.o build/default/buffer_node.o build/default/fork_node.o
@@ -880,6 +907,32 @@ check_file "21 load sees exactly what the store wrote (shared 'default' region)"
 0000002B
 0000002C
 0000002D"
+
+echo "=== 25: cache directives rejected at load time ==="
+for bad in unknown_cache region_mismatch fixed_region link_latency; do
+  expect_exit "25 bad_$bad rejected" 1 $DFSIM --graph tests/25_mem_caches/graph.dot \
+    --io-config tests/25_mem_caches/bad_$bad.txt
+done
+
+echo "=== 26: program mode (DMA into a scratchpad, two accumulating launches, DMA out) ==="
+expect_exit "26 program completes" 0 $DFSIM --program tests/26_program/program.txt \
+  --system tests/26_program/system.txt --mem-init D=tests/26_program/init.txt --mem-dump D=tmp/26_D.txt \
+  --program-out tmp/26_timeline.csv
+if grep '^00001' tmp/26_D.txt | diff -q - tests/26_program/expected_out.txt > /dev/null; then
+  PASS=$((PASS + 1)); echo "PASS: 26 copied-out sums are exactly twice the input (two accumulating launches)"
+else
+  FAIL=$((FAIL + 1)); echo "FAIL: 26 sums differ"; grep '^00001' tmp/26_D.txt | sed 's/^/    /'
+fi
+if [ "$(sed -n 's/^r0,run,[0-9]*,\([0-9]*\),.*/\1/p' tmp/26_timeline.csv)" = "10" ] &&
+   [ "$(sed -n 's/^r1,run,\([0-9]*\),.*/\1/p' tmp/26_timeline.csv)" = "$(sed -n 's/^r0,run,[0-9]*,[0-9]*,\([0-9]*\),.*/\1/p' tmp/26_timeline.csv)" ]; then
+  PASS=$((PASS + 1)); echo "PASS: 26 r0's 10-cycle setup overlaps its DMA (starts at 10); r1's setup begins when r0 ends"
+else
+  FAIL=$((FAIL + 1)); echo "FAIL: 26 timeline"; sed 's/^/    /' tmp/26_timeline.csv
+fi
+expect_exit "26 after= naming a later command rejected" 1 $DFSIM --program tests/26_program/bad_after.txt \
+  --system tests/26_program/system.txt
+expect_exit "26 region directive in a run's io file rejected" 1 $DFSIM --program tests/26_program/bad_io_program.txt \
+  --system tests/26_program/system.txt
 
 echo "=== 22: intermittent data rate (seeded random) ==="
 expect_exit "22 drains despite withheld cycles" 0 $DFSIM --graph tests/22_intermittent_random/graph.dot \

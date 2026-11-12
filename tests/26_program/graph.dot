@@ -1,0 +1,10 @@
+// Test 26 (program mode): ld0 streams 8 words from the scratchpad, st0
+// accumulates them (accumulate=f32) into another scratchpad range.
+digraph test26 {
+  ld0 [opcode=mem_load];
+  buf0 [opcode=buffer, depth=2];
+  st0 [opcode=mem_store];
+
+  ld0 -> buf0;
+  buf0 -> st0;
+}

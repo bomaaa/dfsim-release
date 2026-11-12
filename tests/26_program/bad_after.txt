@@ -1,0 +1,2 @@
+dma_engine e0
+run r0 graph=tests/26_program/graph.dot io=tests/26_program/io.txt after=later
