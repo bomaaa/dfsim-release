@@ -1,0 +1,14 @@
+// Test 27: selectable primitive implementations from the command line.
+// A 20-token stream through two depth-1 buffers. Under the default preset
+// (dfsim: a full FIFO accepts while it dequeues) it runs at full rate;
+// --primitives chigra (stop_when_full) halves the rate; impl= on a node
+// overrides the preset for that node only.
+digraph test27 {
+  src0 [opcode=input, file="tests/27_primitives/in0.hex"];
+  b0 [opcode=buffer, depth=1];
+  b1 [opcode=buffer, depth=1, impl=sideways];
+  snk0 [opcode=output, file="tmp/27_out0.hex", expect_count=20];
+  src0 -> b0;
+  b0 -> b1;
+  b1 -> snk0;
+}

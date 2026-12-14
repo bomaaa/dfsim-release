@@ -12,7 +12,8 @@
 // spec extension needed to bootstrap a feedback loop (§9.5).
 class BufferNode : public Node {
  public:
-  BufferNode(std::string name, int depth, std::optional<uint32_t> initial = std::nullopt);
+  BufferNode(std::string name, int depth, std::optional<uint32_t> initial = std::nullopt,
+             FifoImpl impl = FifoImpl::AcceptOnDequeue);
 
   void propagate_valid() override;
   bool propagate_ready() override;
@@ -28,6 +29,7 @@ class BufferNode : public Node {
 
   // Introspection only (--stats' node classification/report labeling).
   int depth() const { return fifo_.depth(); }
+  FifoImpl impl() const { return fifo_.impl(); }
 
  private:
   ElasticFifo fifo_;

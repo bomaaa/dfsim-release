@@ -111,3 +111,10 @@ struct IoConfig {
 // once a mem= node actually references the region; see
 // src/ramulator_timing_model.h.)
 IoConfig load_io_config(const std::string& path, uint64_t global_seed, bool have_global_seed);
+
+// Warn (stderr) about each per-node entry of `cfg` that names none of
+// `io_names`, the graph's input/output/mem node keys (own dialect: DOT ids;
+// mapped netlist: original DFG ids). Such an entry is otherwise silently
+// ignored. A warning, not an error, so a config shared by several graphs
+// still loads.
+void warn_unmatched_io_config(const IoConfig& cfg, const std::vector<std::string>& io_names);

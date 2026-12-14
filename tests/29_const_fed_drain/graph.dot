@@ -1,0 +1,10 @@
+// A const feeding a buffer: the buffer always holds a copy of the const,
+// which is not data in transit, so the graph must still drain.
+digraph G {
+  a [opcode=input, file="tmp/29_in.hex"];
+  c [opcode=const, constVal=3];
+  b [opcode=buffer, depth=2];
+  m [opcode=add];
+  o [opcode=output, file="tmp/29_out.hex"];
+  c -> b; b -> m [operand=in1]; a -> m [operand=in0]; m -> o;
+}

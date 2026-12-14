@@ -23,13 +23,17 @@ void print_usage() {
       << "Usage: dfsim --graph <path.dot> [--max-cycles N] [--trace out.csv] [--vcd out.vcd]\n"
          "             [--random-inputs N [--seed S]] [--stats] [--stats-out out.csv]\n"
          "             [--io-config path] [--mem-init region=path]... [--mem-dump region=path]...\n"
-         "             [--verbose] [--quiet]\n"
+         "             [--primitives preset|file] [--verbose] [--quiet]\n"
          "       dfsim --graph <mapped.dot> --mapped --orig-graph <raw.dot>\n"
          "             [--fifo-depth N] [--keep-wires] [--fu-config path] [--max-cycles N]\n"
+         "             [--primitives preset|file]\n"
          "             [--trace out.csv] [--vcd out.vcd] [--random-inputs N [--seed S]]\n"
          "             [--stats] [--stats-out out.csv]\n"
          "             [--io-config path] [--mem-init region=path]... [--mem-dump region=path]...\n"
-         "             [--verbose] [--quiet]\n";
+         "             [--verbose] [--quiet]\n"
+         "  --primitives: implementation of each primitive role (see src/primitives.h);\n"
+         "    built-in presets: dfsim (default), cgrame-riken-batch, cgrame-vanilla,\n"
+         "    chigra; or a preset file.\n";
 }
 
 // Splits "region=path" on the first '=' for --mem-init/--mem-dump. Exits
@@ -65,6 +69,7 @@ int main(int argc, char** argv) {
   int fifo_depth = 2;  // "if unspecified, consider them 2-depth FIFOs"
   bool keep_wires = false;
   std::string fu_config_path;
+  std::string primitives_spec = "dfsim";
   bool have_stats = false;
   std::string stats_out_path;
   bool have_stats_out = false;
@@ -108,6 +113,8 @@ int main(int argc, char** argv) {
       keep_wires = true;
     } else if (a == "--fu-config") {
       fu_config_path = next_arg("--fu-config");
+    } else if (a == "--primitives") {
+      primitives_spec = next_arg("--primitives");
     } else if (a == "--stats") {
       have_stats = true;
     } else if (a == "--stats-out") {
@@ -170,9 +177,10 @@ int main(int argc, char** argv) {
       }
     }
 
+    PrimitiveSet prims = load_primitive_set(primitives_spec);
     Graph g = mapped ? Graph::load_from_mapped_dot(graph_path, orig_graph_path, fifo_depth,
-                                                     keep_wires, fu_config_path, io_config)
-                      : Graph::load_from_dot(graph_path, io_config);
+                                                     keep_wires, fu_config_path, io_config, prims)
+                      : Graph::load_from_dot(graph_path, io_config, prims);
 
     for (auto& [region_name, path] : mem_init_specs) {
       auto it = g.mem_regions.find(region_name);
@@ -210,6 +218,8 @@ int main(int argc, char** argv) {
     // image is useful for debugging a deadlock too, not just a clean
     // drain.
     if (stats_collector) {
+      prims.describe(std::cout);
+      std::cout << "\n";
       stats_collector->print_summary(std::cout, g, stats.cycles);
       if (have_stats_out) {
         stats_collector->write_csv(stats_out_path, g);

@@ -1,7 +1,9 @@
 #include "io_config.h"
 
+#include <algorithm>
 #include <fstream>
 #include <functional>
+#include <iostream>
 #include <sstream>
 #include <stdexcept>
 #include <unordered_set>
@@ -248,4 +250,18 @@ IoConfig load_io_config(const std::string& path, uint64_t global_seed, bool have
     }
   }
   return cfg;
+}
+
+void warn_unmatched_io_config(const IoConfig& cfg, const std::vector<std::string>& io_names) {
+  std::unordered_set<std::string> known(io_names.begin(), io_names.end());
+  std::vector<std::string> unmatched;
+  for (const auto& kv : cfg.nodes) {
+    if (!known.count(kv.first)) unmatched.push_back(kv.first);
+  }
+  std::sort(unmatched.begin(), unmatched.end());
+  for (const auto& name : unmatched) {
+    std::cerr << "warning: --io-config entry '" << name
+              << "' matches no input/output/mem node and is ignored"
+                 " (a mapped netlist's io nodes are keyed by their original DFG id)\n";
+  }
 }

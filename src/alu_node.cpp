@@ -2,16 +2,28 @@
 
 #include "stats.h"
 
-AluNode::AluNode(std::string name, Op op, int arity, int latency)
-    : Node(std::move(name)), op_(op), arity_(arity), inputs_(arity, nullptr) {
+AluNode::AluNode(std::string name, Op op, int arity, int latency, FuImpl impl)
+    : Node(std::move(name)), op_(op), arity_(arity), impl_(impl), inputs_(arity, nullptr) {
   outputs_.resize(1);
   pipeline_.reserve(latency);
   for (int i = 0; i < latency; ++i) pipeline_.emplace_back(1);
 }
 
+bool AluNode::advance() const {
+  bool ready_out = outputs_[0].ready;
+  if (impl_ == FuImpl::StallAllBubble) return ready_out || !pipeline_.back().valid_out();
+  return ready_out;
+}
+
+// stage_ready[i]: stage i can take a token this cycle. For the stall-all
+// models every stage shares the one enable.
 std::vector<bool> AluNode::stage_ready_chain() const {
   int L = static_cast<int>(pipeline_.size());
   std::vector<bool> stage_ready(L);
+  if (impl_ != FuImpl::PerStageElastic) {
+    stage_ready.assign(L, advance());
+    return stage_ready;
+  }
   bool next_ready = outputs_[0].ready;
   for (int i = L - 1; i >= 0; --i) {
     stage_ready[i] = pipeline_[i].ready_in(next_ready);
@@ -67,6 +79,20 @@ void AluNode::commit(uint64_t cycle) {
   // new state leak into another stage's computation this same cycle).
   std::vector<bool> fin(L), fout(L);
   std::vector<uint32_t> din(L, 0);
+  if (impl_ != FuImpl::PerStageElastic) {
+    // One enable: every occupied stage shifts on, stage 0 takes the join's
+    // result (or a bubble). On the last stage the token leaves only if
+    // downstream takes it -- guaranteed whenever it shifts, since advance
+    // implies ready_out or an empty last stage.
+    bool adv = stage_ready[0];
+    for (int i = 0; i < L; ++i) {
+      fin[i] = (i == 0) ? join_fire : (adv && pipeline_[i - 1].valid_out());
+      din[i] = (i == 0) ? result : pipeline_[i - 1].front();
+      fout[i] = adv && pipeline_[i].valid_out();
+    }
+    for (int i = 0; i < L; ++i) pipeline_[i].commit(fin[i], fout[i], din[i]);
+    return;
+  }
   for (int i = 0; i < L; ++i) {
     fin[i] = (i == 0) ? join_fire : (pipeline_[i - 1].valid_out() && stage_ready[i]);
     din[i] = (i == 0) ? result : pipeline_[i - 1].front();

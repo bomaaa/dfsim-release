@@ -111,9 +111,10 @@ from to resolve operations, constants and IO direction (see
 | `--graph <path>` | both | Required. The graph to load. |
 | `--mapped` | — | Load `--graph` as a CGRA-ME mapped netlist. |
 | `--orig-graph <path>` | `--mapped` | Required with `--mapped`: the original, unmapped graph. |
-| `--fifo-depth N` | `--mapped` | Depth of `bufferN` nodes without their own `depth=` (default 2). `reg` nodes are always depth 1. |
+| `--fifo-depth N` | `--mapped` | Depth of `bufferN` nodes without their own `depth=` (default 2). `reg` nodes take the preset's `reg_depth` (default 1). |
 | `--keep-wires` | `--mapped` | Model routing nodes explicitly as zero-latency passthroughs instead of eliding them. Same cycle counts; more trace detail. |
 | `--fu-config <path>` | `--mapped` | Restrict function units to one PE variant's op set and latencies (see [Function-unit latencies](#function-unit-latencies-and---fu-config)). |
+| `--primitives <preset\|file>` | both | How each element behaves: FIFO full rule, fork, function-unit stall model, op latencies. Default `dfsim` (see [Primitive presets](#primitive-presets)). |
 | `--max-cycles N` | both | Give up (exit 2) if the graph hasn't drained after N cycles. Default 10,000,000. |
 | `--random-inputs N [--seed S]` | both | Write N random, finite, normal float32 values to every input's `.hex` file before loading. Without `--seed` each run gets fresh data. |
 | `--trace <out.csv>` | both | Per-cycle CSV trace of every channel. |
@@ -149,8 +150,8 @@ and ignored. Every node needs an `opcode`:
 |---|---|---|
 | `input` | 0 / 1 | Stream source. Reads one 32-bit value per line from `file=` (default `<name>.hex`): 8 hex digits, no `0x`; blank lines and `#` comments skipped. |
 | `output` | 1 / 0 | Stream sink. Writes every value it receives to `file=` (default `<name>.hex`). Optional `expect_count=N` warns if a different number arrives. |
-| `buffer` | 1 / 1 | Elastic FIFO, `depth=N` (default 1, i.e. an elastic register). `initial=<8 hex digits>` pre-loads one token — the way to start a feedback loop. |
-| `fork` | 1 / ≥2 | Sends each token to every branch, each with its own handshake. |
+| `buffer` | 1 / 1 | Elastic FIFO, `depth=N` (default 1, i.e. an elastic register). `initial=<8 hex digits>` pre-loads one token — the way to start a feedback loop. `role=reg` makes it the fabric's elastic register: it takes the preset's `reg` behavior and depth. |
+| `fork` | 1 / ≥1 | Sends each token to every branch, each with its own handshake. One branch models a fork stage that this mapping doesn't multicast from (e.g. a registered switch-box input). |
 | `const` | 0 / 1 | Always-valid constant; `constVal=` is the 32-bit pattern as an unsigned decimal (`1065353216` = 1.0f, `2147483648` = -0.0f). |
 | `mem_load` | 0 / 1 | Memory load port; configured through `--io-config`. |
 | `mem_store` | 1 / 0 | Memory store port; configured through `--io-config`. |
@@ -196,18 +197,21 @@ component:
 | last component | becomes |
 |---|---|
 | `io` | input or output, by the original graph's opcode |
-| `reg` | buffer, depth 1 |
+| `reg` | elastic register (the preset's `reg` behavior, depth `reg_depth`, default 1) |
 | `bufferN…` | buffer, depth from its `depth=` attribute or `--fifo-depth` |
 | `fork` | fork, fanout = its out-degree |
-| `fpunit_Riken` | ALU; op from the original graph, operand order from its `in_a`/`in_b`/`in_c` inputs |
+| `fpunit_Riken` (RIKEN_Batch), `fpunit` (upstream CGRA-ME) | ALU; op from the original graph, operand order from its `in_a`/`in_b`/`in_c` inputs |
 | `const` | constant; value from the original graph's `constVal` |
-| anything else | routing wire |
+| anything else | routing wire; one that carries an operation (`maps_to_op`) is a load error, so an unknown cell can't silently drop an op |
 
 Nodes are matched to the original graph through their `maps_to_op` /
 `maps_to_val` attributes (CGRA-ME's `_dupN` suffixes are stripped). Routing
 wires carry no timing, so by default each chain of them is collapsed into a
 direct connection; `--keep-wires` keeps them as zero-latency nodes and
-gives identical cycle counts.
+gives identical cycle counts. In `--io-config`, name a mapped netlist's
+inputs and outputs by their original graph ids (`a`, not
+`0:io_top_1.IOPin.io`); an entry that matches no input or output is
+reported on stderr.
 
 ```sh
 dfsim --graph mapped.dot --mapped --orig-graph kernel.dot --stats
@@ -269,6 +273,51 @@ In the raw DOT dialect, set `latency=N` on the node instead.
   inputs on the top/left edges and all outputs on the bottom/right
   (`mixed` interleaves them on every edge instead). cgrame only honors
   `--fixed-ports` together with `--gen-visual` or `--gen-testbench`.
+
+## Primitive presets
+
+Elastic CGRA RTLs build the same elements — FIFOs, registers, forks,
+function units — with different handshake details, and those details
+change throughput. dfsim keeps a node's *role* (decided by the loader from
+the graph) separate from its *behavior* (decided by `--primitives`), so the
+same netlist can be simulated as several fabrics. Behavior is never
+inferred from node names.
+
+| Role | Implementations |
+|---|---|
+| `buffer` | `accept_on_dequeue` (a full FIFO accepts while it dequeues), `stop_when_full` (ready = not full; a depth-1 buffer runs at half rate), `follow_downstream` (ready = downstream ready) |
+| `reg` | the same three, plus `reg_depth` (slots, default 1) |
+| `fork` | `combinational` (0-cycle eager fork), `registered` (a 1-slot register in front of it, refilled the cycle it empties) |
+| `fu` | `per_stage` (elastic stages; bubbles collapse under a stall), `stall_all` (the whole pipeline stalls when downstream does), `stall_all_bubble` (also advances while its last stage is empty) |
+| `lat` | per-op latency table; a node's `latency=` and `--fu-config` still win |
+
+| Preset | buffer | reg | fork | fu | latencies |
+|---|---|---|---|---|---|
+| `dfsim` (default) | accept_on_dequeue | accept_on_dequeue | combinational | per_stage | the ALU table above |
+| `cgrame-riken-batch` | stop_when_full | stop_when_full, 2 slots | combinational | stall_all | the ALU table above |
+| `cgrame-vanilla` | stop_when_full | follow_downstream | combinational | stall_all | fadd/fsub 3, fmul 6, fsqrt 10, fdiv 15 |
+| `chigra` | stop_when_full | accept_on_dequeue | registered | stall_all_bubble | the ALU table above |
+
+`cgrame-riken-batch`, `cgrame-vanilla` and `chigra` each match their
+fabric's RTL primitives cycle for cycle; the CGRA-ME traces are in
+`calibration/` and checked by `make test`, including a whole mapped 8x16
+upstream CGRA-ME fabric (3200 IO transfers). `dfsim` stays the default so
+existing results reproduce. On lane-replicated 8x16 kernels at ideal
+memory speed, `cgrame-riken-batch` runs about 5% slower than `dfsim`,
+mostly because a full FIFO cannot accept on the cycle it is emptied.
+
+A preset file starts from a built-in preset and overrides roles:
+
+```
+base      cgrame-riken-batch   # optional, first line; default dfsim
+buffer    accept_on_dequeue
+reg_depth 1
+lat       fadd 5
+```
+
+In the raw DOT dialect a single node can override its role with `impl=`
+(e.g. `b1 [opcode=buffer, depth=1, impl=stop_when_full]`). `--stats` prints
+the resolved preset on its first line.
 
 ## Memory-mapped IO and data rates
 
@@ -505,7 +554,8 @@ cycle's final signals.
 Graphs are validated completely at load time — edge counts, attributes,
 known ops, no combinational loops — so a loaded graph always simulates.
 A run ends when every source is exhausted and no buffer, ALU stage or
-source still holds a token; the drain cycle count is exact. If that hasn't
+source still holds a token (a buffer fed only by constants always holds
+a copy of one, which doesn't count); the drain cycle count is exact. If that hasn't
 happened by `--max-cycles`, dfsim lists the nodes still holding tokens and
 exits with code 2.
 
@@ -519,7 +569,9 @@ generator and memory ports, plus scenario tests covering pipelines,
 latency, throughput, backpressure, feedback loops, load-time rejections,
 deadlocks, FMA, real DFGs checked against an independent Python reference
 interpreter, mapped netlists (with and without `--keep-wires`), memory
-ports in both dialects, intermittent rates, traces and statistics. Every
+ports in both dialects, intermittent rates, traces and statistics. It also
+checks the primitive presets, including the CGRA-ME RTL traces in
+`calibration/`. Every
 check is an exit code, a byte-exact output comparison, or an assertion on
 reported counters. `make WITH_RAMULATOR=1 test-ramulator` adds the
 Ramulator2 tests.
@@ -538,7 +590,6 @@ Ramulator2 tests.
 - Out-of-order DRAM completions are always returned to a port in issue
   order. Same-cycle access to one address by a load and a store resolves in
   node declaration order.
-- Mapped `reg` nodes are always depth 1.
 
 ## Contributing
 

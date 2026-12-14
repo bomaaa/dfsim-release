@@ -103,6 +103,8 @@ def run_one(args, ins, outs, pins, bases, ref, mem_name, mem_spec, grouping, run
     cmd = [os.path.abspath(args.dfsim), '--graph', os.path.abspath(args.mapped), '--mapped',
            '--orig-graph', os.path.abspath(args.orig), '--io-config', 'io_config.txt',
            '--stats', '--stats-out', 'stats.csv', '--quiet', '--max-cycles', str(args.max_cycles)]
+    if args.primitives:
+        cmd += ['--primitives', args.primitives]
     for r, ops in sorted(regions.items()):
         loads = [o for o in ops if o in ins]
         if loads:
@@ -174,6 +176,7 @@ def main():
     ap.add_argument('--clock-ns', type=float, default=1.0)
     ap.add_argument('--max-outstanding', type=int, default=8)
     ap.add_argument('--max-cycles', type=int, default=5_000_000)
+    ap.add_argument('--primitives', help='dfsim --primitives preset or file (default: dfsim\'s default)')
     args = ap.parse_args()
     groupings = args.grouping or list(GROUPINGS)
     labels = dict(l.split('=', 1) for l in args.label)

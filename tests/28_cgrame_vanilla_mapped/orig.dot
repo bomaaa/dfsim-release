@@ -1,0 +1,17 @@
+digraph DFG {
+"l0_n0" [opcode=fmul];
+"l0_n1" [opcode=const, constVal="1057400816"];
+"l0_n2" [opcode=input];
+"l0_n3" [opcode=fadd];
+"l0_n4" [opcode=input];
+"l0_n5" [opcode=output];
+"l0_n4_delay1_one" [opcode=const, constVal="1065353216"];
+"l0_n4_delay1" [opcode=fmul];
+"l0_n4" -> "l0_n4_delay1" [operand=any2input];
+"l0_n4_delay1_one" -> "l0_n4_delay1" [operand=any2input];
+"l0_n1" -> "l0_n0" [operand=any2input];
+"l0_n2" -> "l0_n0" [operand=any2input];
+"l0_n4_delay1" -> "l0_n3" [operand=any2input];
+"l0_n0" -> "l0_n3" [operand=any2input];
+"l0_n3" -> "l0_n5";
+}

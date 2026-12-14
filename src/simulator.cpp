@@ -46,9 +46,11 @@ SimStats Simulator::run(Graph& g, uint64_t max_cycles, const std::vector<TraceOb
     for (auto& np : g.nodes) {
       if (!np->exhausted()) { all_sources_exhausted = false; break; }
     }
+    // A node fed only by constants (a buffer behind a const) always holds a
+    // copy of one, which is not data in transit.
     bool no_tokens = true;
-    for (auto& np : g.nodes) {
-      if (np->has_token()) { no_tokens = false; break; }
+    for (size_t i = 0; i < g.nodes.size(); ++i) {
+      if (g.nodes[i]->has_token() && !(i < g.const_fed.size() && g.const_fed[i])) { no_tokens = false; break; }
     }
 
     if (all_sources_exhausted && no_tokens) {
@@ -59,8 +61,10 @@ SimStats Simulator::run(Graph& g, uint64_t max_cycles, const std::vector<TraceOb
       std::cerr << "likely deadlock/livelock: reached --max-cycles=" << max_cycles
                 << " without draining\n";
       std::cerr << "nodes still showing a token (valid_out or occupied):\n";
-      for (auto& np : g.nodes) {
-        if (np->has_token()) std::cerr << "  " << np->name() << "\n";
+      for (size_t i = 0; i < g.nodes.size(); ++i) {
+        if (g.nodes[i]->has_token() && !(i < g.const_fed.size() && g.const_fed[i])) {
+          std::cerr << "  " << g.nodes[i]->name() << "\n";
+        }
       }
       return {RunResult::MaxCyclesReached, cycle};
     }

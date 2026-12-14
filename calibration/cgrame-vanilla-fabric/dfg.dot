@@ -1,0 +1,18 @@
+digraph G {
+"a" [opcode=input];
+"b" [opcode=input];
+"d" [opcode=fdiv];
+"k" [opcode=const, constVal="1056964608"];
+"e" [opcode=fmul];
+"f" [opcode=fadd];
+"y" [opcode=output];
+"z" [opcode=output];
+"a" -> "d" [operand=LHS];
+"b" -> "d" [operand=RHS];
+"d" -> "e" [operand=any2input];
+"k" -> "e" [operand=any2input];
+"d" -> "f" [operand=any2input];
+"b" -> "f" [operand=any2input];
+"e" -> "y";
+"f" -> "z";
+}
