@@ -9,6 +9,7 @@
 #include <unordered_map>
 
 #include "alu_ops.h"
+#include "const_node.h"
 #include "dot_attr_helpers.h"
 #include "dot_parser.h"
 #include "errors.h"
@@ -33,6 +34,11 @@ struct Pending {
   int latency = 0;
   int expect_count = -1;  // -1 = not set
   uint32_t const_val = 0;
+  // Implementation of this node's primitive: the preset's choice for its
+  // role, or an explicit per-node impl= attribute (primitives.h).
+  FifoImpl fifo_impl = FifoImpl::AcceptOnDequeue;
+  ForkImpl fork_impl = ForkImpl::Combinational;
+  FuImpl fu_impl = FuImpl::PerStageElastic;
 };
 
 // Lazily creates (on first reference) and returns the named MemoryRegion
@@ -244,7 +250,7 @@ std::vector<std::pair<std::string, std::string>> Graph::list_input_file_paths(
   return result;
 }
 
-Graph Graph::load_from_dot(const std::string& path, const IoConfig& io_config) {
+Graph Graph::load_from_dot(const std::string& path, const IoConfig& io_config, const PrimitiveSet& prims) {
   DotGraph dg = parse_dot_file(path);
   insert_implicit_forks(dg);
   Graph g;
@@ -274,11 +280,20 @@ Graph Graph::load_from_dot(const std::string& path, const IoConfig& io_config) {
       p.file = resolve_io_file(nd.attrs, nd.name);
       p.expect_count = parse_int_attr(nd.attrs, "expect_count", nd.name, 0, -1);
     } else if (type == "buffer") {
+      // role=reg: the fabric's single-token elastic register rather than a
+      // FIFO, so it takes the preset's `reg` implementation and reg_depth.
+      const std::string* role = nd.attrs.find("role");
+      bool is_reg = role && to_lower(*role) == "reg";
+      if (role && !is_reg) {
+        throw LoadError("buffer '" + nd.name + "': unknown role '" + *role + "' (only role=reg)");
+      }
       p.kind = NodeKind::Buffer;
-      p.depth = parse_int_attr(nd.attrs, "depth", nd.name, 1, 1);
+      p.depth = parse_int_attr(nd.attrs, "depth", nd.name, 1, is_reg ? prims.reg_depth : 1);
       p.initial = parse_hex32_attr(nd.attrs, "initial", nd.name);
+      p.fifo_impl = is_reg ? prims.reg : prims.buffer;
     } else if (type == "fork") {
       p.kind = NodeKind::Fork;
+      p.fork_impl = prims.fork;
     } else if (type == "const") {
       p.kind = NodeKind::Const;
       p.const_val = parse_uint32_decimal_attr(nd.attrs, "constVal", nd.name);
@@ -296,7 +311,9 @@ Graph Graph::load_from_dot(const std::string& path, const IoConfig& io_config) {
       if (!op) throw LoadError("alu node '" + nd.name + "': missing required 'op' attribute");
       p.op_info = find_op(*op);
       if (!p.op_info) throw LoadError("alu node '" + nd.name + "': unrecognized op '" + *op + "'");
-      p.latency = parse_int_attr(nd.attrs, "latency", nd.name, 1, p.op_info->default_latency);
+      p.latency = parse_int_attr(nd.attrs, "latency", nd.name, 1,
+                                 prims.latency_of(p.op_info->mnemonic, p.op_info->default_latency));
+      p.fu_impl = prims.fu;
     } else if (type == "join") {
       throw LoadError("node '" + nd.name +
                        "': opcode=join is not a supported node type; binary/ternary ALU nodes "
@@ -309,9 +326,21 @@ Graph Graph::load_from_dot(const std::string& path, const IoConfig& io_config) {
       // NodeKind::Alu construction.
       p.kind = NodeKind::Alu;
       p.op_info = op_info;
-      p.latency = parse_int_attr(nd.attrs, "latency", nd.name, 1, op_info->default_latency);
+      p.latency = parse_int_attr(nd.attrs, "latency", nd.name, 1,
+                                 prims.latency_of(op_info->mnemonic, op_info->default_latency));
+      p.fu_impl = prims.fu;
     } else {
       throw LoadError("node '" + nd.name + "': unrecognized opcode '" + type + "'");
+    }
+    if (const std::string* impl = nd.attrs.find("impl")) {
+      std::string where = "node '" + nd.name + "' impl=";
+      switch (p.kind) {
+        case NodeKind::Buffer: p.fifo_impl = parse_fifo_impl(*impl, where); break;
+        case NodeKind::Fork: p.fork_impl = parse_fork_impl(*impl, where); break;
+        case NodeKind::Alu: p.fu_impl = parse_fu_impl(*impl, where); break;
+        default:
+          throw LoadError(where + ": only buffer, fork and alu nodes have selectable implementations");
+      }
     }
     name_to_idx[nd.name] = pendings.size();
     pendings.push_back(std::move(p));
@@ -360,7 +389,9 @@ Graph Graph::load_from_dot(const std::string& path, const IoConfig& io_config) {
         break;
       case NodeKind::Fork:
         if (indeg != 1) throw LoadError("fork '" + name + "' must have exactly 1 inbound edge, has " + std::to_string(indeg));
-        if (outdeg < 2) throw LoadError("fork '" + name + "' must have >= 2 outbound edges, has " + std::to_string(outdeg));
+        // One branch is legal: a fabric's fork stage (e.g. a registered
+        // switch-box input) exists whether or not this mapping multicasts.
+        if (outdeg < 1) throw LoadError("fork '" + name + "' must have >= 1 outbound edge, has " + std::to_string(outdeg));
         break;
       case NodeKind::Const:
         if (indeg != 0) throw LoadError("const '" + name + "' must have 0 inbound edges, has " + std::to_string(indeg));
@@ -462,13 +493,13 @@ Graph Graph::load_from_dot(const std::string& path, const IoConfig& io_config) {
         break;
       }
       case NodeKind::Buffer: {
-        auto bp = std::make_unique<BufferNode>(p.decl.name, p.depth, p.initial);
+        auto bp = std::make_unique<BufferNode>(p.decl.name, p.depth, p.initial, p.fifo_impl);
         raw[i] = bp.get();
         node = std::move(bp);
         break;
       }
       case NodeKind::Fork: {
-        auto fp = std::make_unique<ForkNode>(p.decl.name, static_cast<int>(out_edges[i].size()));
+        auto fp = std::make_unique<ForkNode>(p.decl.name, static_cast<int>(out_edges[i].size()), p.fork_impl);
         raw[i] = fp.get();
         node = std::move(fp);
         break;
@@ -480,7 +511,7 @@ Graph Graph::load_from_dot(const std::string& path, const IoConfig& io_config) {
         break;
       }
       case NodeKind::Alu: {
-        auto ap = std::make_unique<AluNode>(p.decl.name, p.op_info->op, p.op_info->arity, p.latency);
+        auto ap = std::make_unique<AluNode>(p.decl.name, p.op_info->op, p.op_info->arity, p.latency, p.fu_impl);
         raw[i] = ap.get();
         node = std::move(ap);
         break;
@@ -586,6 +617,45 @@ Graph Graph::load_from_dot(const std::string& path, const IoConfig& io_config) {
     }
     g.topo_order = validate_and_order_topology(raw, adjacency);
   }
+  g.mark_const_fed();
+  {
+    std::vector<std::string> io_names;
+    for (const auto& p : pendings) {
+      if (p.kind == NodeKind::Source || p.kind == NodeKind::Sink || p.kind == NodeKind::MemLoad ||
+          p.kind == NodeKind::MemStore) {
+        io_names.push_back(p.decl.name);
+      }
+    }
+    warn_unmatched_io_config(io_config, io_names);
+  }
 
   return g;
+}
+
+void Graph::mark_const_fed() {
+  std::unordered_map<const Channel*, size_t> producer_of;
+  for (size_t i = 0; i < nodes.size(); ++i) {
+    for (const Channel& c : nodes[i]->outputs_view()) producer_of[&c] = i;
+  }
+  const_fed.assign(nodes.size(), false);
+  // Least fixpoint from all-false: a feedback loop can't mark itself, so
+  // nodes on loops stay unmarked (conservative: still drain-checked).
+  for (bool changed = true; changed;) {
+    changed = false;
+    for (size_t i = 0; i < nodes.size(); ++i) {
+      if (const_fed[i]) continue;
+      auto ins = nodes[i]->input_ports();
+      if (ins.empty()) continue;
+      bool all = true;
+      for (const auto& port : ins) {
+        auto it = port.second ? producer_of.find(port.second) : producer_of.end();
+        if (it == producer_of.end() ||
+            !(dynamic_cast<const ConstNode*>(nodes[it->second].get()) || const_fed[it->second])) {
+          all = false;
+          break;
+        }
+      }
+      if (all) const_fed[i] = changed = true;
+    }
+  }
 }

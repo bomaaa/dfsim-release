@@ -61,6 +61,15 @@ else
   FAIL=$((FAIL + 1)); echo "FAIL: SpmTimingModel unit test"
 fi
 
+echo "=== Primitive implementations (buffer/fork/FU variants, presets) unit test ==="
+g++ -std=c++17 -Wall -Wextra -O0 -g -o tests/primitives_test tests/primitives_test.cpp \
+  $(ls build/default/*.o | grep -v '/main\.o$')
+if ./tests/primitives_test; then
+  PASS=$((PASS + 1))
+else
+  FAIL=$((FAIL + 1)); echo "FAIL: primitives unit test"
+fi
+
 echo "=== Fork chain drain-timing regression ==="
 g++ -std=c++17 -Wall -Wextra -O0 -g -o tests/fork_chain_test tests/fork_chain_test.cpp \
   build/default/source_node.o build/default/sink_node.o build/default/buffer_node.o build/default/fork_node.o
@@ -1013,6 +1022,78 @@ else
   FAIL=$((FAIL + 1)); echo "FAIL: 14m mapped mem=load/mem=store (exit $mem_exit)"
   sed 's/^/    /' tmp/14m/mem.txt
 fi
+
+echo "=== 27: --primitives presets and per-node impl= ==="
+expect_drain() {  # name, expected cycles, dfsim args...
+  local name="$1" want="$2"; shift 2
+  local out
+  out=$("$@" 2>&1)
+  if echo "$out" | grep -q "cycles=$want\$"; then
+    PASS=$((PASS + 1)); echo "PASS: $name ($want cycles)"
+  else
+    FAIL=$((FAIL + 1)); echo "FAIL: $name: expected cycles=$want"; echo "$out" | sed 's/^/    /'
+  fi
+}
+T27=tests/27_primitives
+expect_drain "27 default preset: full rate through depth-1 buffers" 23 $DFSIM --graph $T27/graph.dot
+expect_drain "27 cgrame-riken-batch (stop_when_full): depth-1 buffers at half rate" 42 $DFSIM --graph $T27/graph.dot --primitives cgrame-riken-batch
+expect_drain "27 chigra (stop_when_full): depth-1 buffers at half rate" 42 $DFSIM --graph $T27/graph.dot --primitives chigra
+expect_drain "27 impl=stop_when_full on one node" 42 $DFSIM --graph $T27/graph_impl.dot
+check_file "27 sink contents unchanged by the preset" tmp/27_out0.hex "$(cat $T27/in0.hex)"
+printf 'base chigra\nbuffer accept_on_dequeue\n' > tmp/27_preset.txt
+expect_drain "27 preset file overriding one role" 23 $DFSIM --graph $T27/graph.dot --primitives tmp/27_preset.txt
+expect_exit "27 unknown impl= value rejected" 1 $DFSIM --graph $T27/graph_bad_impl.dot
+expect_exit "27 unknown preset rejected" 1 $DFSIM --graph $T27/graph.dot --primitives no-such-preset
+
+echo "=== 28: vanilla CGRA-ME (upstream elastic_RIKEN) mapped netlist ==="
+# Upstream calls the FP cell `fpunit` (RIKEN_Batch: `fpunit_Riken`); it must
+# load as an FU under every preset and compute a*c + b*1.0 exactly.
+T28=tests/28_cgrame_vanilla_mapped
+for p in dfsim cgrame-riken-batch cgrame-vanilla chigra; do
+  rm -rf tmp/28 && mkdir -p tmp/28 && cp $T28/l0_n2.hex $T28/l0_n4.hex tmp/28/
+  (cd tmp/28 && ../../dfsim --graph ../../$T28/mapped.dot --mapped --orig-graph ../../$T28/orig.dot \
+     --primitives $p --max-cycles 5000) > tmp/28_$p.txt 2>&1
+  if [ $? -eq 0 ] && diff -qi tmp/28/l0_n5.hex $T28/expected_l0_n5.hex > /dev/null; then
+    PASS=$((PASS + 1)); echo "PASS: 28 vanilla netlist under $p drains with correct output"
+  else
+    FAIL=$((FAIL + 1)); echo "FAIL: 28 vanilla netlist under $p"; sed 's/^/    /' tmp/28_$p.txt
+  fi
+done
+sed 's/FPALU\.fpunit"/FPALU.fpunitX"/g' $T28/mapped.dot > tmp/28_unknown_cell.dot
+expect_exit "28 unknown cell carrying an op rejected (not elided as a wire)" 1 \
+  $DFSIM --graph tmp/28_unknown_cell.dot --mapped --orig-graph $T28/orig.dot
+
+printf '0:io_right_5.IOPin.io rate=duty active=1 period=2\n' > tmp/28/io_pin.txt
+out=$(cd tmp/28 && ../../dfsim --graph ../../$T28/mapped.dot --mapped --orig-graph ../../$T28/orig.dot \
+  --io-config io_pin.txt 2>&1)
+if echo "$out" | grep -q "warning: --io-config entry '0:io_right_5.IOPin.io' matches no"; then
+  PASS=$((PASS + 1)); echo "PASS: 28 --io-config entry naming a mapped pin (not the DFG id) is reported"
+else
+  FAIL=$((FAIL + 1)); echo "FAIL: 28 unmatched --io-config entry not reported"; echo "$out" | sed 's/^/    /'
+fi
+
+echo "=== 29: const-fed buffer does not block the drain ==="
+printf '00000001\n00000002\n00000005\n' > tmp/29_in.hex
+expect_exit "29 const -> buffer graph drains" 0 $DFSIM --graph tests/29_const_fed_drain/graph.dot --max-cycles 200
+check_file "29 output is input + 3" tmp/29_out.hex "$(printf '00000004\n00000005\n00000008')"
+
+echo "=== 30: own-dialect reg role ==="
+# A buffer node with role=reg uses the preset's reg implementation; any other
+# role is a load error.
+printf 'digraph g {\n  i [opcode=input, file="tmp/30_in.hex"];\n  r [opcode=buffer, role=reg];\n  o [opcode=output, file="tmp/30_out.hex"];\n  i -> r; r -> o;\n}\n' > tmp/30_reg.dot
+printf '00000001\n00000002\n' > tmp/30_in.hex
+expect_exit "30 role=reg buffer loads" 0 $DFSIM --graph tmp/30_reg.dot
+sed 's/role=reg/role=latch/' tmp/30_reg.dot > tmp/30_bad_role.dot
+expect_exit "30 unknown buffer role rejected" 1 $DFSIM --graph tmp/30_bad_role.dot
+
+echo "=== Primitive calibrations (dfsim presets vs recorded RTL traces, calibration/) ==="
+for fabric in cgrame-vanilla cgrame-riken-batch cgrame-vanilla-fabric; do
+  if make -s -C calibration/$fabric check; then
+    PASS=$((PASS + 1))
+  else
+    FAIL=$((FAIL + 1)); echo "FAIL: $fabric calibration (calibration/README.md)"
+  fi
+done
 
 echo
 echo "$PASS passed, $FAIL failed"

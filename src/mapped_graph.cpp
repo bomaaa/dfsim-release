@@ -60,13 +60,29 @@ std::string last_fragment(const std::string& name) {
 
 enum class Kind { Wire, Io, Reg, Buffer, Fork, Fpu, Const };
 
+// Role table: the last name fragment of a mapped (CGRA-ME) primitive says
+// what role it plays; its behavior comes from the PrimitiveSet, never from
+// the name. Every CGRA-ME build dfsim reads uses these cell names except
+// for the FP unit: RIKEN_Batch (dfsim/cgra-me) calls it `fpunit_Riken`,
+// upstream elastic_RIKEN `fpunit`. Anything not listed is a wire/port
+// (elided); a wire carrying an operation (maps_to_op) is rejected rather
+// than silently dropped, so an unknown cell name can't pass as a wire.
+struct RoleName {
+  const char* last;
+  Kind kind;
+  bool prefix;  // `last` matches as a prefix (bufferN)
+};
+constexpr RoleName kRoles[] = {
+    {"io", Kind::Io, false},          {"reg", Kind::Reg, false},
+    {"fork", Kind::Fork, false},      {"fpunit_Riken", Kind::Fpu, false},
+    {"fpunit", Kind::Fpu, false},     {"const", Kind::Const, false},
+    {"buffer", Kind::Buffer, true},
+};
+
 Kind classify(const std::string& last) {
-  if (last == "io") return Kind::Io;
-  if (last == "reg") return Kind::Reg;
-  if (last == "fork") return Kind::Fork;
-  if (last == "fpunit_Riken") return Kind::Fpu;
-  if (last == "const") return Kind::Const;
-  if (last.rfind("buffer", 0) == 0) return Kind::Buffer;
+  for (const auto& r : kRoles) {
+    if (r.prefix ? last.rfind(r.last, 0) == 0 : last == r.last) return r.kind;
+  }
   return Kind::Wire;
 }
 
@@ -202,7 +218,8 @@ IMemoryTimingModel* resolve_timing_model(Graph& g, const MemNodeConfig& mc, Memo
 
 Graph Graph::load_from_mapped_dot(const std::string& mapped_path, const std::string& orig_dfg_path,
                                    int default_fifo_depth, bool keep_wires,
-                                   const std::string& fu_config_path, const IoConfig& io_config) {
+                                   const std::string& fu_config_path, const IoConfig& io_config,
+                                   const PrimitiveSet& prims) {
   bool have_fu_config = !fu_config_path.empty();
   FuConfig fu_config = have_fu_config ? load_fu_config(fu_config_path) : FuConfig{};
 
@@ -234,7 +251,14 @@ Graph Graph::load_from_mapped_dot(const std::string& mapped_path, const std::str
   }
 
   std::vector<Kind> kind(n);
-  for (size_t i = 0; i < n; ++i) kind[i] = classify(last_fragment(dg.node_decls[i].name));
+  for (size_t i = 0; i < n; ++i) {
+    kind[i] = classify(last_fragment(dg.node_decls[i].name));
+    if (kind[i] == Kind::Wire && dg.node_decls[i].attrs.find("maps_to_op")) {
+      throw LoadError("mapped node '" + dg.node_decls[i].name +
+                       "': carries an operation (maps_to_op) but its cell name '" +
+                       last_fragment(dg.node_decls[i].name) + "' is not a known primitive role");
+    }
+  }
 
   // --- Fpu op/arity/operand-slot resolution --------------------------------
   // Independent of keep/remove-wires mode: the in_a/in_b/in_c wire is
@@ -254,7 +278,7 @@ Graph Graph::load_from_mapped_dot(const std::string& mapped_path, const std::str
     auto& nd = dg.node_decls[i];
     const std::string* op_ref = nd.attrs.find("maps_to_op");
     if (!op_ref) {
-      throw LoadError("mapped node '" + nd.name + "': fpunit_Riken node missing 'maps_to_op'");
+      throw LoadError("mapped node '" + nd.name + "': fpunit node missing 'maps_to_op'");
     }
     const OrigInfo& oi = lookup_orig(orig, *op_ref, nd.name);
     const OpInfo* op_info = find_op(oi.opcode);
@@ -267,13 +291,14 @@ Graph Graph::load_from_mapped_dot(const std::string& mapped_path, const std::str
                        "' is not supported by the configured FU variant ('" + fu_config_path + "')");
     }
     fpu_op[i] = op_info;
-    fpu_latency[i] = have_fu_config ? fu_config.ops.at(oi.opcode).latency : op_info->default_latency;
+    fpu_latency[i] = have_fu_config ? fu_config.ops.at(oi.opcode).latency
+                                    : prims.latency_of(oi.opcode, op_info->default_latency);
 
     std::vector<std::pair<int, size_t>> keyed;
     for (size_t ei : in_edges[i]) {
       std::string port = last_fragment(dg.edge_decls[ei].from);
       if (port.size() != 4 || port.compare(0, 3, "in_") != 0 || port[3] < 'a' || port[3] > 'z') {
-        throw LoadError("mapped node '" + nd.name + "': unexpected fpunit_Riken predecessor port '" +
+        throw LoadError("mapped node '" + nd.name + "': unexpected fpunit predecessor port '" +
                          port + "' (expected in_a/in_b/in_c)");
       }
       keyed.push_back({port[3] - 'a', ei});
@@ -406,7 +431,7 @@ Graph Graph::load_from_mapped_dot(const std::string& mapped_path, const std::str
         break;
       }
       case Kind::Reg:
-        node = std::make_unique<BufferNode>(nd.name, /*depth=*/1);
+        node = std::make_unique<BufferNode>(nd.name, prims.reg_depth, std::nullopt, prims.reg);
         break;
       case Kind::Buffer: {
         // Optional per-node override (spec extension beyond CGRA-ME's own
@@ -415,14 +440,14 @@ Graph Graph::load_from_mapped_dot(const std::string& mapped_path, const std::str
         // explicit depth= attribute uses it; otherwise falls back to the
         // CLI-wide --fifo-depth, exactly as before.
         int depth = parse_int_attr(nd.attrs, "depth", nd.name, /*min_val=*/1, default_fifo_depth);
-        node = std::make_unique<BufferNode>(nd.name, depth);
+        node = std::make_unique<BufferNode>(nd.name, depth, std::nullopt, prims.buffer);
         break;
       }
       case Kind::Fork:
-        node = std::make_unique<ForkNode>(nd.name, static_cast<int>(out_edges[i].size()));
+        node = std::make_unique<ForkNode>(nd.name, static_cast<int>(out_edges[i].size()), prims.fork);
         break;
       case Kind::Fpu:
-        node = std::make_unique<AluNode>(nd.name, fpu_op[i]->op, fpu_op[i]->arity, fpu_latency[i]);
+        node = std::make_unique<AluNode>(nd.name, fpu_op[i]->op, fpu_op[i]->arity, fpu_latency[i], prims.fu);
         break;
       case Kind::Const:
         node = std::make_unique<ConstNode>(nd.name, const_val[i]);
@@ -526,6 +551,14 @@ Graph Graph::load_from_mapped_dot(const std::string& mapped_path, const std::str
       adj_list.push_back(it == adjacency.end() ? std::vector<Node*>{} : it->second);
     }
     g.topo_order = validate_and_order_topology(node_ptrs, adj_list);
+  }
+  g.mark_const_fed();
+  {
+    std::vector<std::string> io_names;
+    for (size_t i = 0; i < n; ++i) {
+      if (kind[i] == Kind::Io) io_names.push_back(io_orig_id[i]);
+    }
+    warn_unmatched_io_config(io_config, io_names);
   }
 
   return g;

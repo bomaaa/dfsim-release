@@ -333,9 +333,9 @@ void Runner::step_cgra(uint64_t cycle) {
     IoConfig io = load_io_config(c.io, 0, false, &system_.config);
     io.system = &system_;
     graph_ = std::make_unique<Graph>(
-        c.orig.empty() ? Graph::load_from_dot(c.graph, io)
+        c.orig.empty() ? Graph::load_from_dot(c.graph, io, options_.primitives)
                        : Graph::load_from_mapped_dot(c.graph, c.orig, options_.fifo_depth, options_.keep_wires,
-                                                     options_.fu_config_path, io));
+                                                     options_.fu_config_path, io, options_.primitives));
     c.timing.start = cycle;
     cgra_ = Cgra::Running;
   }

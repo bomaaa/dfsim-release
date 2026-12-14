@@ -14,6 +14,7 @@
 #include "mem_store_node.h"
 #include "memory_region.h"
 #include "node.h"
+#include "primitives.h"
 #include "sink_node.h"
 #include "source_node.h"
 #include "timing_model.h"
@@ -27,7 +28,8 @@ class Graph {
   // generation parameters for any opcode=mem_load/mem_store node, keyed by
   // each node's own DOT id. Empty (the default) is zero behavior change
   // for every graph that doesn't use mem_load/mem_store or rate=.
-  static Graph load_from_dot(const std::string& path, const IoConfig& io_config = {});
+  static Graph load_from_dot(const std::string& path, const IoConfig& io_config = {},
+                             const PrimitiveSet& prims = {});
 
   // Lightweight scan (parse only, no structural validation, no node
   // construction) returning (node_name, resolved_file_path) for every
@@ -62,7 +64,8 @@ class Graph {
   static Graph load_from_mapped_dot(const std::string& mapped_path,
                                      const std::string& orig_dfg_path, int default_fifo_depth,
                                      bool keep_wires, const std::string& fu_config_path = "",
-                                     const IoConfig& io_config = {});
+                                     const IoConfig& io_config = {},
+                                     const PrimitiveSet& prims = {});
 
   // Mapped-format counterpart to list_input_file_paths: (node_name,
   // resolved_file_path) for every io-classified node whose original-DFG
@@ -78,6 +81,13 @@ class Graph {
 
   std::vector<std::unique_ptr<Node>> nodes;
   std::vector<Node*> topo_order;  // Phase-A walk order, precomputed once (§5)
+  // Parallel to `nodes`: true for a node every input of which comes from a
+  // const, directly or through other such nodes (e.g. const -> buffer, or
+  // const -> registered fork). Whatever it holds is a copy of a permanent
+  // driver, not data in transit, so the drain check and the deadlock report
+  // ignore it, as they ignore the const itself. Set by mark_const_fed().
+  std::vector<bool> const_fed;
+  void mark_const_fed();
   std::vector<SourceNode*> sources;
   std::vector<SinkNode*> sinks;
   std::vector<MemLoadNode*> mem_loads;

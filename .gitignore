@@ -13,6 +13,7 @@
 /tests/line_timing_model_test
 /tests/link_arbiter_test
 /tests/spm_timing_model_test
+/tests/primitives_test
 
 # Scratch output written by the test suites
 /tmp/

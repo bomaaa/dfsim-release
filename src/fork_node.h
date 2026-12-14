@@ -2,6 +2,7 @@
 #include <vector>
 
 #include "node.h"
+#include "primitives.h"
 
 // §2.3, corrected: a literal "valid_out[i] = valid_in every cycle, no
 // internal state" Fork lets a fast branch re-consume the same held token on
@@ -20,15 +21,26 @@
 // branch the very cycle it arrives) and its inability to break a
 // combinational loop (is_stateful() stays false, §6.2) -- only the
 // duplicate-delivery bug is fixed.
+//
+// ForkImpl::Registered (primitives.h) puts a 1-slot register in front of
+// the same eager fork: branches see the REGISTERED token (1 cycle
+// latency), and the slot refills in the same cycle its last pending
+// branch takes the token (ready_in = empty || every branch done or
+// firing now). It is stateful and its valid_out depends only on its own
+// state, so it is neither a combinational node for the loop check nor a
+// Phase-A ordering dependency (is_fork() false). Not equivalent to a
+// combinational fork behind a depth-1 FIFO, which could only refill
+// after the FIFO's own dequeue rule allows it.
 class ForkNode : public Node {
  public:
-  ForkNode(std::string name, int fanout);
+  ForkNode(std::string name, int fanout, ForkImpl impl = ForkImpl::Combinational);
 
   void propagate_valid() override;
   bool propagate_ready() override;
   void commit(uint64_t cycle) override;
-  bool is_stateful() const override { return false; }
-  bool is_fork() const override { return true; }
+  bool is_stateful() const override { return impl_ == ForkImpl::Registered; }
+  bool is_fork() const override { return impl_ == ForkImpl::Combinational; }
+  ForkImpl impl() const { return impl_; }
 
   // Always false: Fork is purely combinational with no state of its own,
   // so it never represents an independent "token in flight" that its
@@ -53,7 +65,8 @@ class ForkNode : public Node {
   // workaround for that bug; it's the actually-correct semantics once you
   // account for what Fork's readiness rule already guarantees about its
   // upstream.
-  bool has_token() const override { return false; }
+  // (Registered: the slot is a real token in flight, so it reports it.)
+  bool has_token() const override { return impl_ == ForkImpl::Registered && slot_valid_; }
   void collect_stats(StatsRecorder& rec) const override;
   std::vector<std::pair<std::string, const Channel*>> input_ports() const override {
     return {{"in", in_}};
@@ -62,6 +75,11 @@ class ForkNode : public Node {
   void set_input(Channel* in) { in_ = in; }
 
  private:
+  bool all_branches_done() const;  // every branch already sent or taking the token now
+
+  ForkImpl impl_;
   Channel* in_ = nullptr;
   std::vector<bool> sent_;
+  bool slot_valid_ = false;  // Registered only
+  uint32_t slot_data_ = 0;
 };

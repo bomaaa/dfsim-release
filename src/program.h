@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "memory_system.h"
+#include "primitives.h"
 
 // Program mode (`dfsim --program prog.txt --system system.txt`): a host
 // program as a list of commands, executed against one persistent
@@ -47,6 +48,7 @@ struct ProgramOptions {
   int fifo_depth = 2;
   bool keep_wires = false;
   std::string fu_config_path;
+  PrimitiveSet primitives;  // --primitives, for every kernel launch
 };
 
 struct CommandTiming {

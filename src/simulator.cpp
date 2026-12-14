@@ -41,8 +41,8 @@ bool Simulator::step(Graph& g, uint64_t cycle, const std::vector<TraceObserver*>
   for (auto& np : g.nodes) {
     if (!np->exhausted()) return false;
   }
-  for (auto& np : g.nodes) {
-    if (np->has_token()) return false;
+  for (size_t i = 0; i < g.nodes.size(); ++i) {
+    if (g.nodes[i]->has_token() && !(i < g.const_fed.size() && g.const_fed[i])) return false;
   }
   return true;
 }
@@ -61,8 +61,10 @@ SimStats Simulator::run(Graph& g, uint64_t max_cycles, const std::vector<TraceOb
       std::cerr << "likely deadlock/livelock: reached --max-cycles=" << max_cycles
                 << " without draining\n";
       std::cerr << "nodes still showing a token (valid_out or occupied):\n";
-      for (auto& np : g.nodes) {
-        if (np->has_token()) std::cerr << "  " << np->name() << "\n";
+      for (size_t i = 0; i < g.nodes.size(); ++i) {
+        if (g.nodes[i]->has_token() && !(i < g.const_fed.size() && g.const_fed[i])) {
+          std::cerr << "  " << g.nodes[i]->name() << "\n";
+        }
       }
       return {RunResult::MaxCyclesReached, cycle};
     }

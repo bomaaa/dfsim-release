@@ -122,6 +122,8 @@ def run_one(args, ins, outs, pins, place, ref, mem_name, mem_spec, grouping, run
     cmd = [os.path.abspath(args.dfsim), '--graph', os.path.abspath(args.mapped), '--mapped',
            '--orig-graph', os.path.abspath(args.orig), '--io-config', 'io_config.txt',
            '--stats', '--stats-out', 'stats.csv', '--quiet', '--max-cycles', str(args.max_cycles)]
+    if args.primitives:
+        cmd += ['--primitives', args.primitives]
     for r, ops in sorted(regions.items()):
         loads = [o for o in ops if o in ins]
         if loads:
@@ -197,6 +199,7 @@ def main():
     ap.add_argument('--coalesce', action='store_true', help='line-granular coalescing on DRAM regions')
     ap.add_argument('--line-bytes', action='append', default=[], metavar='MEMORY=BYTES',
                     help='DRAM transaction size per memory name (DDR4/DDR5 64, GDDR6/HBM2/HBM3/LPDDR5 32)')
+    ap.add_argument('--primitives', help='dfsim --primitives preset or file (default: dfsim\'s default)')
     ap.add_argument('--coalesce-args', default='', help='extra region keys, e.g. "prefetch=4 line_buffer=8"')
     args = ap.parse_args()
     groupings = args.grouping or list(GROUPINGS)

@@ -2,8 +2,8 @@
 
 #include "stats.h"
 
-BufferNode::BufferNode(std::string name, int depth, std::optional<uint32_t> initial)
-    : Node(std::move(name)), fifo_(depth, initial) {
+BufferNode::BufferNode(std::string name, int depth, std::optional<uint32_t> initial, FifoImpl impl)
+    : Node(std::move(name)), fifo_(depth, initial, impl) {
   outputs_.resize(1);
 }
 

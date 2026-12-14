@@ -69,7 +69,13 @@ tests/
                        sequencing), mem_node_test (MemLoadNode/MemStoreNode,
                        including same-cycle shared-region ordering and
                        out-of-order completion re-sequencing via a fake
-                       IMemoryTimingModel -- no Ramulator2 needed)
+                       IMemoryTimingModel -- no Ramulator2 needed),
+                       primitives_test (the selectable primitive
+                       implementations of src/primitives.h and preset
+                       parsing)
+  27_primitives/ .. 30  presets and impl= overrides, an upstream CGRA-ME
+                       (`fpunit`) netlist under every preset, a
+                       const-fed buffer that must drain, role=reg
   run_ramulator_tests.sh  Ramulator2-specific suite, NOT part of `make test`
                        -- only run via `make WITH_RAMULATOR=1 test-ramulator`,
                        which skips gracefully without the built submodule
@@ -92,6 +98,9 @@ tests/
                        unit tests of the coalescing cache, the cache-to-
                        region link arbiter and the scratchpad timing model,
                        built and run by run_tests.sh
+calibration/          dfsim presets vs traces recorded from each fabric's
+                       RTL (golden_rtl.txt); `make check` per directory,
+                       run by run_tests.sh, needs no RTL tools
 scripts/              standalone Python/Make utilities around dfsim and
                        CGRA-ME (see README.md's "Tools" table)
 configs/              --fu-config files for specific PE variants, and
